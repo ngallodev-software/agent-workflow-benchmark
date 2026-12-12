@@ -185,3 +185,16 @@ def test_normalize_usage_ignores_invalid_numbers():
 def test_normalize_usage_rejects_invalid_token_values(bad):
     result = normalize_usage({"input_tokens": bad})
     assert result["input_tokens"] == UNAVAILABLE
+
+
+def test_unknown_independence_class_rejected():
+    value = contract()
+    value["evaluation"]["independence_class"] = "vibes"
+    with pytest.raises(MeasurementContractError):
+        validate_experiment_contract(value)
+
+
+def test_mixed_independence_class_accepted():
+    value = contract()
+    value["evaluation"]["independence_class"] = "mixed"
+    assert validate_experiment_contract(value)["evaluation"]["independence_class"] == "mixed"
