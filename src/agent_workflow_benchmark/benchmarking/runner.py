@@ -27,6 +27,13 @@ from .contracts import (BENCHMARK_ARM_SCHEMA, BENCHMARK_PAIR_SCHEMA,
 from .events import append_event
 from .metrics import aggregate_usage, load_usage, normalize_usage
 from .pairing import attempts_for
+from ..measurement.recording import (
+    EventRecorder,
+    EventSpan,
+    artifact_ref,
+    ensure_reproducibility,
+    observed_tool_items,
+)
 
 TERMINAL_PHASE_STATES = {"completed", "task_failed", "infrastructure_failed", "timed_out"}
 AGENT_WORKFLOW_EXECUTOR_ALIASES = {"codex-cli": "codex", "claude-code-cli": "claude"}
@@ -1305,10 +1312,191 @@ def _finalize_arm(
     return value
 
 
-def _execute_attempt(settings: Settings | None, plan: Mapping[str, Any], pair: Mapping[str, Any], attempt: Mapping[str, Any]) -> dict[str, Any]:
+def _record_artifact(
+    recorder: EventRecorder | None,
+    parent: EventSpan | None,
+    path: Path,
+    *,
+    task_id: str | None = None,
+    agent_id: str | None = None,
+    attempt: int | None = None,
+) -> None:
+    if recorder is None or parent is None or not path.is_file():
+        return
+    recorder.emit(
+        "artifact",
+        parent=parent,
+        task_id=task_id,
+        agent_id=agent_id,
+        attempt=attempt,
+        started_at=utc_now(),
+        ended_at=utc_now(),
+        status="completed",
+        artifact_refs=[artifact_ref(path)],
+    )
+
+
+def _record_checkpoint(
+    recorder: EventRecorder | None,
+    parent: EventSpan | None,
+    path: Path,
+    *,
+    task_id: str | None = None,
+    attempt: int | None = None,
+    status: str = "committed",
+) -> None:
+    if recorder is None or parent is None or not path.is_file():
+        return
+    recorder.emit(
+        "checkpoint",
+        parent=parent,
+        task_id=task_id,
+        attempt=attempt,
+        started_at=utc_now(),
+        ended_at=utc_now(),
+        status=status,
+        artifact_refs=[artifact_ref(path)],
+    )
+
+
+def _record_phase_measurements(
+    recorder: EventRecorder | None,
+    plan: Mapping[str, Any],
+    pair: Mapping[str, Any],
+    attempt: Mapping[str, Any],
+    agent_spans: Mapping[str, EventSpan],
+    records: Mapping[str, Mapping[str, Any]],
+) -> None:
+    if recorder is None:
+        return
+    executor = plan.get("executor") if isinstance(plan.get("executor"), Mapping) else {}
+    model = str(executor.get("model") or "") or None
+    provider = str(executor.get("provider") or "") or None
+    task_id = str(pair["pair_id"])
+    attempt_number = int(attempt["attempt"])
+    for arm_name, record in records.items():
+        agent_span = agent_spans.get(arm_name)
+        if agent_span is None:
+            continue
+        usage = record.get("usage") if isinstance(record.get("usage"), Mapping) else {}
+        started_at = str(record.get("started_at") or utc_now())
+        completed_at = record.get("completed_at")
+        model_span = recorder.span(
+            "model_call",
+            parent=agent_span,
+            task_id=task_id,
+            agent_id=arm_name,
+            attempt=attempt_number,
+        )
+        recorder.record(
+            model_span,
+            started_at=started_at,
+            ended_at=str(completed_at) if completed_at else None,
+            status=str(record.get("state") or "unknown"),
+            usage=usage,
+            model=model,
+            provider=provider,
+        )
+        stdout_path = Path(str(record.get("stdout") or ""))
+        if stdout_path.is_file():
+            try:
+                text = stdout_path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                text = ""
+            for item in observed_tool_items(text):
+                recorder.emit(
+                    "tool_call",
+                    parent=model_span,
+                    task_id=task_id,
+                    agent_id=arm_name,
+                    attempt=attempt_number,
+                    started_at=started_at,
+                    status="completed",
+                    tool_name=item["tool_name"],
+                )
+        phase_json = record.get("phase_json")
+        if phase_json:
+            _record_artifact(
+                recorder,
+                agent_span,
+                Path(str(phase_json)),
+                task_id=task_id,
+                agent_id=arm_name,
+                attempt=attempt_number,
+            )
+
+
+def _record_arm_measurements(
+    recorder: EventRecorder | None,
+    pair: Mapping[str, Any],
+    attempt: Mapping[str, Any],
+    agent_spans: Mapping[str, EventSpan],
+    arm_records: Mapping[str, list[dict[str, Any]]],
+    arm_values: Mapping[str, Mapping[str, Any]],
+) -> None:
+    if recorder is None:
+        return
+    task_id = str(pair["pair_id"])
+    attempt_number = int(attempt["attempt"])
+    for arm_name, span in agent_spans.items():
+        records = arm_records.get(arm_name) or []
+        started_at = str(records[0].get("started_at") or utc_now()) if records else utc_now()
+        ended_at = str(records[-1].get("completed_at") or utc_now()) if records else utc_now()
+        value = arm_values.get(arm_name) or {}
+        recorder.record(
+            span,
+            started_at=started_at,
+            ended_at=ended_at,
+            status=str(value.get("state") or "unknown"),
+        )
+        stage_dir = str(value.get("stage_dir") or "")
+        if stage_dir:
+            _record_artifact(
+                recorder,
+                span,
+                Path(stage_dir) / "arm.json",
+                task_id=task_id,
+                agent_id=arm_name,
+                attempt=attempt_number,
+            )
+        patch_path = (value.get("git_evidence") or {}).get("patch_path")
+        if patch_path:
+            _record_artifact(
+                recorder,
+                span,
+                Path(str(patch_path)),
+                task_id=task_id,
+                agent_id=arm_name,
+                attempt=attempt_number,
+            )
+
+
+def _execute_attempt(
+    settings: Settings | None,
+    plan: Mapping[str, Any],
+    pair: Mapping[str, Any],
+    attempt: Mapping[str, Any],
+    *,
+    recorder: EventRecorder | None = None,
+    task_span: EventSpan | None = None,
+) -> dict[str, Any]:
     run_dir = Path(plan["coordinator"]["run_dir"])
     started = time.monotonic()
     records: dict[str, list[dict[str, Any]]] = {"control_raw": [], "workflow_full": []}
+    agent_spans = (
+        {
+            name: recorder.span(
+                "agent",
+                parent=task_span,
+                task_id=str(pair["pair_id"]),
+                agent_id=name,
+                attempt=int(attempt["attempt"]),
+            )
+            for name in ("control_raw", "workflow_full")
+        }
+        if recorder is not None
+        else {}
+    )
     start_skews: list[float] = []
     infrastructure_failure = False
     for phase in plan["phases"]:
@@ -1329,6 +1517,14 @@ def _execute_attempt(settings: Settings | None, plan: Mapping[str, Any], pair: M
                 infrastructure_failure = infrastructure_failure or record["state"] == "infrastructure_failed"
         if len(starts) == 2:
             start_skews.append(abs(starts["control_raw"] - starts["workflow_full"]))
+        _record_phase_measurements(
+            recorder,
+            plan,
+            pair,
+            attempt,
+            agent_spans,
+            {name: values[-1] for name, values in records.items() if values},
+        )
     phase_review_refs = []
     for index, phase in enumerate(plan["phases"]):
         paired = {name: values[index] for name, values in records.items() if len(values) > index}
@@ -1339,7 +1535,19 @@ def _execute_attempt(settings: Settings | None, plan: Mapping[str, Any], pair: M
             record["phase_review"] = receipt
             atomic_write_json(Path(str(record["phase_json"])), record)
         phase_review_refs.append({"phase_id": phase["id"], **receipt})
+        if recorder is not None and task_span is not None:
+            recorder.emit(
+                "evaluation",
+                parent=task_span,
+                task_id=str(pair["pair_id"]),
+                attempt=int(attempt["attempt"]),
+                started_at=utc_now(),
+                ended_at=utc_now(),
+                status="completed",
+                artifact_refs=[artifact_ref(Path(str(receipt["path"])))],
+            )
     arm_values = {name: _finalize_arm(plan, pair, attempt, attempt["arms"][name], records[name]) for name in ("control_raw", "workflow_full")}
+    _record_arm_measurements(recorder, pair, attempt, agent_spans, records, arm_values)
     arm_walls = {name: round(sum(item["phase_wall_seconds"] for item in values), 6) for name, values in records.items()}
     state = "infrastructure_failed" if infrastructure_failure else "terminal"
     attempt_dir = _attempt_state_dir(plan, pair, attempt)
@@ -1355,23 +1563,58 @@ def _execute_attempt(settings: Settings | None, plan: Mapping[str, Any], pair: M
         "arms": {name: str(Path(value["stage_dir"]) / "arm.json") for name, value in arm_values.items()},
         "completed_at": utc_now(),
     }
-    atomic_write_json(attempt_dir / "attempt.json", value)
-    return {**value, "evidence": str(attempt_dir / "attempt.json")}
+    attempt_path = attempt_dir / "attempt.json"
+    atomic_write_json(attempt_path, value)
+    _record_checkpoint(
+        recorder,
+        task_span,
+        attempt_path,
+        task_id=str(pair["pair_id"]),
+        attempt=int(attempt["attempt"]),
+        status=str(state),
+    )
+    return {**value, "evidence": str(attempt_path)}
 
 
-def execute_pair(settings: Settings | None, plan: Mapping[str, Any], pair: Mapping[str, Any]) -> dict[str, Any]:
+def execute_pair(
+    settings: Settings | None,
+    plan: Mapping[str, Any],
+    pair: Mapping[str, Any],
+    *,
+    recorder: EventRecorder | None = None,
+    parent_span: EventSpan | None = None,
+) -> dict[str, Any]:
     run_dir = Path(plan["coordinator"]["run_dir"])
     pair_started = time.monotonic()
+    pair_started_at = utc_now()
+    task_span = (
+        recorder.span("task", parent=parent_span, task_id=str(pair["pair_id"]))
+        if recorder is not None
+        else None
+    )
     append_event(run_dir, event_type="pair_started", run_id=str(plan["run_id"]), pair_id=str(pair["pair_id"]))
     attempt_results: list[dict[str, Any]] = []
     selected: dict[str, Any] | None = None
     for attempt in attempts_for(pair):
-        result = _execute_attempt(settings, plan, pair, attempt)
+        result = _execute_attempt(
+            settings, plan, pair, attempt, recorder=recorder, task_span=task_span
+        )
         attempt_results.append(result)
         selected = result
         if result["state"] != "infrastructure_failed":
             break
         append_event(run_dir, event_type="pair_retry", run_id=str(plan["run_id"]), pair_id=str(pair["pair_id"]), payload={"attempt": attempt["attempt"]})
+        if recorder is not None and task_span is not None:
+            recorder.emit(
+                "retry",
+                parent=task_span,
+                task_id=str(pair["pair_id"]),
+                attempt=int(attempt["attempt"]),
+                started_at=utc_now(),
+                ended_at=utc_now(),
+                status="retried",
+                error_class="infrastructure_failed",
+            )
     assert selected is not None
     pair_state = "infrastructure_failed" if selected["state"] == "infrastructure_failed" else "terminal"
     evidence = [{"attempt": item["attempt"], "attempt_id": item["attempt_id"], "state": item["state"], "evidence": item["evidence"]} for item in attempt_results]
@@ -1392,14 +1635,40 @@ def execute_pair(settings: Settings | None, plan: Mapping[str, Any], pair: Mappi
     validate_value(value, BENCHMARK_PAIR_SCHEMA, f"benchmark pair {pair['pair_id']}")
     pair_state_dir = _pair_state_dir(plan, pair)
     pair_state_dir.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(pair_state_dir / "pair.json", value)
+    pair_path = pair_state_dir / "pair.json"
+    atomic_write_json(pair_path, value)
     append_event(run_dir, event_type="pair_terminal", run_id=str(plan["run_id"]), pair_id=str(pair["pair_id"]), payload={"state": pair_state, "wall_seconds": value["pair_wall_seconds"], "selected_attempt": selected["attempt"]})
+    if recorder is not None and task_span is not None:
+        recorder.record(
+            task_span,
+            started_at=pair_started_at,
+            ended_at=utc_now(),
+            status="completed" if pair_state == "terminal" else pair_state,
+        )
+        _record_checkpoint(
+            recorder,
+            task_span,
+            pair_path,
+            task_id=str(pair["pair_id"]),
+            status=pair_state,
+        )
     return value
 
 
 def execute_run(plan_path: Path, *, settings: Settings | None = None) -> dict[str, Any]:
-    plan = read_object(plan_path.resolve())
+    resolved_plan = plan_path.resolve()
+    plan = read_object(resolved_plan)
     run_dir = Path(plan["coordinator"]["run_dir"])
+    reproducibility = ensure_reproducibility(
+        run_dir, plan, plan_sha256=sha256_file(resolved_plan)
+    )
+    recorder = EventRecorder(
+        run_dir,
+        experiment_id=str(reproducibility["experiment_id"]),
+        run_id=str(plan["run_id"]),
+    )
+    run_span = recorder.span("run")
+    run_started_at = utc_now()
     state_path = run_dir / "run.json"
     state = read_object(state_path)
     if state["state"] in {"executed", "awaiting_human_review", "completed"}:
@@ -1411,21 +1680,46 @@ def execute_run(plan_path: Path, *, settings: Settings | None = None) -> dict[st
     )
     atomic_write_json(state_path, state)
     append_event(run_dir, event_type="run_started", run_id=str(plan["run_id"]))
+    recorder.emit(
+        "state_transition",
+        parent=run_span,
+        started_at=run_started_at,
+        ended_at=utc_now(),
+        status="running",
+    )
     started = time.monotonic()
     pair_results: list[dict[str, Any]] = []
     try:
         for pair in plan["pairs"]:
             existing = _pair_state_dir(plan, pair) / "pair.json"
-            pair_results.append(read_object(existing) if existing.is_file() else execute_pair(settings, plan, pair))
+            pair_results.append(
+                read_object(existing)
+                if existing.is_file()
+                else execute_pair(settings, plan, pair, recorder=recorder, parent_span=run_span)
+            )
             state["pairs_terminal"] = len(pair_results)
             state["updated_at"] = utc_now()
             atomic_write_json(state_path, state)
         state.update(state="executed", updated_at=utc_now(), executed_at=utc_now(), benchmark_execution_wall_seconds=round(time.monotonic() - started, 6), pairs_terminal=len(pair_results))
         atomic_write_json(state_path, state)
         append_event(run_dir, event_type="run_executed", run_id=str(plan["run_id"]), payload={"pairs": len(pair_results)})
+        recorder.record(
+            run_span,
+            started_at=run_started_at,
+            ended_at=utc_now(),
+            status="completed",
+        )
+        recorder.validate_session()
         return state
     except Exception as exc:
         state.update(state="failed", updated_at=utc_now(), error=str(exc))
         atomic_write_json(state_path, state)
         append_event(run_dir, event_type="run_failed", run_id=str(plan["run_id"]), payload={"error": str(exc)})
+        recorder.record(
+            run_span,
+            started_at=run_started_at,
+            ended_at=utc_now(),
+            status="failed",
+            error_class=type(exc).__name__,
+        )
         raise
