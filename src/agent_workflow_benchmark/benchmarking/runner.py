@@ -161,12 +161,30 @@ def _phase_review(
 
 
 
+def _benchmark_owned_paths(worktree: Path, stage: Path) -> tuple[str, ...]:
+    owned = [".agent-workflow-benchmark"]
+    try:
+        relative = stage.resolve().relative_to(worktree.resolve()).as_posix()
+    except ValueError:
+        relative = None
+    if relative and relative not in owned:
+        owned.append(relative)
+    return tuple(owned)
+
+
+def _is_benchmark_owned(relative: str, owned: tuple[str, ...]) -> bool:
+    return any(relative == item or relative.startswith(item + "/") for item in owned)
+
+
 def _git_evidence(pair: Mapping[str, Any], arm: Mapping[str, Any]) -> dict[str, Any]:
     worktree, base = Path(arm["worktree"]), str(pair["base_revision"])
+    stage = Path(arm["stage_dir"])
+    owned = _benchmark_owned_paths(worktree, stage)
+    excludes = [f":(exclude){item}" for item in owned]
     tracked_patch_argv = [
         "git", "-C", str(worktree), "diff",
         "--no-ext-diff", "--no-textconv", "--binary", "--full-index",
-        base, "--", ".", ":(exclude).agent-workflow-benchmark",
+        base, "--", ".", *excludes,
     ]
     tracked_patch = run(
         tracked_patch_argv,
@@ -176,7 +194,7 @@ def _git_evidence(pair: Mapping[str, Any], arm: Mapping[str, Any]) -> dict[str, 
     diff_names_argv = [
         "git", "-C", str(worktree), "diff",
         "--no-ext-diff", "--no-textconv", "--name-only",
-        base, "--", ".", ":(exclude).agent-workflow-benchmark",
+        base, "--", ".", *excludes,
     ]
     diff_names = run(diff_names_argv, check=True)
     status_argv = [
@@ -202,7 +220,7 @@ def _git_evidence(pair: Mapping[str, Any], arm: Mapping[str, Any]) -> dict[str, 
         relative = line[3:].strip()
         if " -> " in relative:
             relative = relative.split(" -> ", 1)[1]
-        if relative.startswith(".agent-workflow-benchmark/"):
+        if _is_benchmark_owned(relative, owned):
             continue
         status_paths.append(relative)
         if line.startswith("?? "):
@@ -211,7 +229,7 @@ def _git_evidence(pair: Mapping[str, Any], arm: Mapping[str, Any]) -> dict[str, 
     diff_paths = [
         line.strip()
         for line in str(diff_names.stdout).splitlines()
-        if line.strip() and not line.strip().startswith(".agent-workflow-benchmark/")
+        if line.strip() and not _is_benchmark_owned(line.strip(), owned)
     ]
 
     patch_chunks = [str(tracked_patch.stdout)]
@@ -240,7 +258,6 @@ def _git_evidence(pair: Mapping[str, Any], arm: Mapping[str, Any]) -> dict[str, 
         if str(result.stdout):
             patch_chunks.append(str(result.stdout))
 
-    stage = Path(arm["stage_dir"])
     patch_path = stage / "patch.diff"
     patch_text = "".join(
         chunk if chunk.endswith("\n") or not chunk else chunk + "\n"
