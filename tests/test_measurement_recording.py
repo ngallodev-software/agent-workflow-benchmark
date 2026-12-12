@@ -200,6 +200,26 @@ def test_recorder_preserves_measured_zero(tmp_path):
     assert event["reasoning_tokens"] == UNAVAILABLE
 
 
+def test_recorder_reports_its_own_overhead(tmp_path):
+    recorder = EventRecorder(tmp_path, experiment_id="xp-1", run_id="run-1")
+    root = recorder.span("run")
+    recorder.record(
+        recorder.span("model_call", parent=root),
+        started_at="2026-12-12T00:00:00Z",
+        usage={"input_tokens": 1},
+    )
+    recorder.record(root, started_at="2026-12-12T00:00:00Z", ended_at="2026-12-12T00:00:01Z")
+    value = recorder.instrumentation()
+    assert value["schema"] == "agent-workflow-benchmark/instrumentation/v1"
+    assert value["event_count"] == 2
+    assert value["event_bytes"] > 0
+    assert value["write_seconds"] >= 0
+    assert value["by_kind"]["run"]["event_count"] == 1
+    assert value["by_kind"]["model_call"]["event_bytes"] > 0
+    assert value["model_token_overhead"] == 0
+    assert value["observation_mode"] == "full"
+
+
 def test_recorder_resume_continues_event_ids(tmp_path):
     first = EventRecorder(tmp_path, experiment_id="xp-1", run_id="run-1")
     first.record(first.span("run"), started_at="2026-12-12T00:00:00Z")
@@ -280,3 +300,8 @@ def test_execute_run_emits_run_events_and_reproducibility(tmp_path):
     assert attribution["scope"] == "run"
     assert attribution["event_count"] == 2
     assert attribution["aggregates"] == aggregates
+    instrumentation = json.loads(
+        (run_dir / "measurement" / "instrumentation.json").read_text(encoding="utf-8")
+    )
+    assert instrumentation["event_count"] == 2
+    assert instrumentation["model_token_overhead"] == 0

@@ -54,6 +54,7 @@ from .experiment import (
     validate_experiment_contract,
 )
 from .recording import (
+    INSTRUMENTATION_SCHEMA,
     EventRecorder,
     EventSpan,
     artifact_ref,
@@ -79,6 +80,7 @@ __all__ = [
     "EXPERIMENT_INDEPENDENCE_CLASSES",
     "EVIDENCE_MANIFEST_SCHEMA",
     "EXPERIMENT_SCHEMA",
+    "INSTRUMENTATION_SCHEMA",
     "LAYOUT_DIRECTORIES",
     "MANIFEST_NAME",
     "Adapter",

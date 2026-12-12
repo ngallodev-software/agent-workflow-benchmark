@@ -25,6 +25,7 @@ import os
 import platform
 import tempfile
 import threading
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -39,6 +40,7 @@ EVENT_LOG_NAME = "events.jsonl"
 REPRODUCIBILITY_NAME = "reproducibility.json"
 REPRODUCIBILITY_SCHEMA = "agent-workflow-benchmark/reproducibility/v1"
 EXPERIMENT_CONFIGURATION_SCHEMA = "agent-workflow-benchmark/experiment-configuration/v1"
+INSTRUMENTATION_SCHEMA = "agent-workflow-benchmark/instrumentation/v1"
 
 _TOOL_ITEM_TYPES = frozenset(
     {"command_execution", "tool_call", "function_call", "mcp_tool_call", "web_search"}
@@ -392,6 +394,12 @@ class EventRecorder:
         self._lock = threading.Lock()
         self._counter = self._existing_counter()
         self._session_events: list[dict[str, Any]] = []
+        self._instrumentation: dict[str, Any] = {
+            "event_count": 0,
+            "event_bytes": 0,
+            "write_seconds": 0.0,
+            "by_kind": {},
+        }
 
     @property
     def path(self) -> Path:
@@ -423,6 +431,26 @@ class EventRecorder:
         from .events import validate_event_tree
 
         return validate_event_tree(self.session_events())
+
+    def instrumentation(self) -> dict[str, Any]:
+        """Report the recorder's own time and storage cost for this session."""
+        with self._lock:
+            value = json.loads(json.dumps(self._instrumentation))
+        value["schema"] = INSTRUMENTATION_SCHEMA
+        value["write_seconds"] = round(value["write_seconds"], 9)
+        for item in value["by_kind"].values():
+            item["write_seconds"] = round(item["write_seconds"], 9)
+        value["by_kind"] = dict(sorted(value["by_kind"].items()))
+        value["observation_mode"] = "full"
+        value["model_token_overhead"] = 0
+        value["basis"] = (
+            "the recorder makes no model calls; overhead is host time and storage for event capture"
+        )
+        value["limits"] = [
+            "Write time includes serialization, file append, fsync on run/task/checkpoint events, and lock wait.",
+            "Storage is the encoded JSONL bytes written by this session, excluding filesystem block overhead.",
+        ]
+        return value
 
     def span(
         self,
@@ -510,6 +538,8 @@ class EventRecorder:
             event["artifact_refs"] = references
         event = validate_event(event)
         line = json.dumps(event, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        encoded = (line + "\n").encode("utf-8")
+        write_started = time.monotonic()
         with self._lock:
             self._directory.mkdir(parents=True, exist_ok=True)
             with self._path.open("a", encoding="utf-8") as handle:
@@ -518,6 +548,16 @@ class EventRecorder:
                 if span.kind in {"run", "task", "checkpoint"}:
                     os.fsync(handle.fileno())
             self._session_events.append(event)
+            elapsed = time.monotonic() - write_started
+            self._instrumentation["event_count"] += 1
+            self._instrumentation["event_bytes"] += len(encoded)
+            self._instrumentation["write_seconds"] += elapsed
+            by_kind = self._instrumentation["by_kind"].setdefault(
+                span.kind, {"event_count": 0, "event_bytes": 0, "write_seconds": 0.0}
+            )
+            by_kind["event_count"] += 1
+            by_kind["event_bytes"] += len(encoded)
+            by_kind["write_seconds"] += elapsed
         return event
 
     def emit(self, kind: str, **fields: Any) -> dict[str, Any]:

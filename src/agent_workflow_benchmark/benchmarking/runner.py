@@ -594,6 +594,7 @@ def _write_measurement_reports(run_dir: Path, recorder: EventRecorder) -> None:
     directory = measurement_dir(run_dir)
     atomic_write_json(directory / "aggregates.json", derive_aggregates(events))
     atomic_write_json(directory / "attribution.json", attribution_report(events, scope=scope))
+    atomic_write_json(directory / "instrumentation.json", recorder.instrumentation())
 
 
 def execute_run(plan_path: Path, *, settings: Settings | None = None) -> dict[str, Any]:
