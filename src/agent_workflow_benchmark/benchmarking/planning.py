@@ -423,9 +423,12 @@ def create_run_plan(
                 "scorer_version": str(scoring_contract["scorer_version"]),
                 "evaluator_version": str(scoring_contract["evaluator_version"]),
                 "scoring_contract_sha256": sha256_file(scoring_contract_path),
-                "evaluator_ref": evaluator_ref,
                 "evaluator_sha256": evaluator_sha256,
             }
+            # The frozen v1 run contract predates the evaluator reference and
+            # remains strict about additional properties.
+            if run_schema_for_spec(spec) != BENCHMARK_RUN_SCHEMA:
+                scoring_identity["evaluator_ref"] = evaluator_ref
         executor_snapshot = run_dir / "executor-config.json"
         policy_snapshot = run_dir / "operating-policy.json"
         run_dir.mkdir(parents=True, exist_ok=True)
