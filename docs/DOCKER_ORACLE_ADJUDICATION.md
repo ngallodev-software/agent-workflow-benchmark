@@ -1,6 +1,6 @@
 # Docker Oracle Adjudication Harness
 
-> **Reference/rollback backend:** As of 2026-09-25, the direct-Docker harness is retained as the frozen reference implementation while Inspect AI is integrated and qualified **before first real A/B adjudication**. Do not start the real 120-case A/B run from this document until the P0A Inspect qualification gate in [the integrated plan](internal/plans/2026-09-25-inspect-adjudication-integration-plan.md) is resolved. If Inspect fails qualification, this harness is the approved rollback path using fresh A/B sessions.
+> **Reference/rollback backend:** the direct-Docker harness is retained as the frozen reference implementation. Do not start the real 120-case A/B run from this document until the P0A Inspect qualification gate is resolved; see [Inspect Oracle Adjudication](INSPECT_ORACLE_ADJUDICATION.md). If Inspect fails qualification, this harness is the approved rollback path using fresh A/B sessions.
 
 
 This harness runs the frozen `routing-semantic-v1` independent oracle adjudication on a Debian Docker host without exposing Agent-Workflow treatment outputs to the adjudicators.
