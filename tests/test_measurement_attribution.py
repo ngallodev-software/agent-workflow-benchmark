@@ -233,3 +233,27 @@ def test_coordination_and_transfer_are_counted_separately():
         "available_events": 2,
         "unavailable_events": 0,
     }
+
+
+def test_verify_reports_detects_tampering(tmp_path):
+    import json
+
+    from agent_workflow_benchmark.measurement.attribution import verify_reports
+    from agent_workflow_benchmark.measurement.recording import EventRecorder, measurement_dir
+
+    recorder = EventRecorder(tmp_path, experiment_id="xp-1", run_id="run-1")
+    root = recorder.span("run")
+    recorder.record(
+        root, started_at="2026-12-12T00:00:00Z", ended_at="2026-12-12T00:00:01Z"
+    )
+    events = recorder.session_events()
+    directory = measurement_dir(tmp_path)
+    directory.mkdir(exist_ok=True)
+    (directory / "aggregates.json").write_text(json.dumps(derive_aggregates(events)))
+    (directory / "attribution.json").write_text(json.dumps(attribution_report(events)))
+    assert verify_reports(tmp_path)["valid"] is True
+    (directory / "aggregates.json").write_text(json.dumps({"event_count": 999}))
+    result = verify_reports(tmp_path)
+    assert result["valid"] is False
+    assert result["aggregates_match"] is False
+    assert result["attribution_match"] is True

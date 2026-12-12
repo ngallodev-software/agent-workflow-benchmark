@@ -7,15 +7,19 @@ locally derived sums.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Mapping
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from .events import validate_event_tree
 from .experiment import UNAVAILABLE
+from .recording import measurement_dir, read_measurement_event_tree
 
 AGGREGATE_SCHEMA = "agent-workflow-benchmark/event-aggregates/v1"
 ATTRIBUTION_SCHEMA = "agent-workflow-benchmark/attribution-report/v1"
+REPORT_VERIFICATION_SCHEMA = "agent-workflow-benchmark/report-verification/v1"
 DIMENSIONS = ("stage", "agent", "skill", "integration")
 _DIMENSION_FIELDS = {
     "stage": "stage",
@@ -237,6 +241,51 @@ def _resolve(
         parent = cursor.get("parent_event_id")
         cursor = by_id.get(str(parent)) if parent is not None else None
     return None
+
+
+def _read_report(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def recompute_reports(run_dir: Path, *, scope: str = "run") -> dict[str, Any]:
+    """Recompute the measurement reports from the stored event log."""
+    events = read_measurement_event_tree(Path(run_dir))
+    return {
+        "aggregates": _aggregate_validated(events),
+        "attribution": attribution_report(events, scope=scope),
+    }
+
+
+def verify_reports(run_dir: Path) -> dict[str, Any]:
+    """Check that stored reports equal a fresh derivation from raw events."""
+    directory = measurement_dir(Path(run_dir))
+    stored_aggregates = _read_report(directory / "aggregates.json")
+    stored_attribution = _read_report(directory / "attribution.json")
+    scope = (
+        str(stored_attribution.get("scope") or "run")
+        if stored_attribution is not None
+        else "run"
+    )
+    recomputed = recompute_reports(run_dir, scope=scope)
+    aggregates_match = (
+        stored_aggregates is not None and stored_aggregates == recomputed["aggregates"]
+    )
+    attribution_match = (
+        stored_attribution is not None and stored_attribution == recomputed["attribution"]
+    )
+    return {
+        "schema": REPORT_VERIFICATION_SCHEMA,
+        "valid": aggregates_match and attribution_match,
+        "aggregates_match": aggregates_match,
+        "attribution_match": attribution_match,
+        "event_count": recomputed["aggregates"]["event_count"],
+    }
 
 
 def attribution_report(events: Iterable[object], *, scope: str = "run") -> dict[str, Any]:

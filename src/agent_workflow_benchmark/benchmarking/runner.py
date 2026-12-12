@@ -19,7 +19,7 @@ from .events import append_event
 from .metrics import aggregate_usage
 from .pairing import attempts_for
 from .phase_adapters import _phase_fs_id, _run_phase_arm
-from ..measurement.attribution import attribution_report, derive_aggregates
+from ..measurement.attribution import attribution_report, derive_aggregates, verify_reports
 from ..measurement.experiment import MeasurementContractError
 from ..measurement.recording import (
     EventRecorder,
@@ -595,6 +595,13 @@ def _write_measurement_reports(run_dir: Path, recorder: EventRecorder) -> None:
     atomic_write_json(directory / "aggregates.json", derive_aggregates(events))
     atomic_write_json(directory / "attribution.json", attribution_report(events, scope=scope))
     atomic_write_json(directory / "instrumentation.json", recorder.instrumentation())
+    if scope == "run":
+        verification = verify_reports(run_dir)
+        if not verification["valid"]:
+            raise MeasurementContractError(
+                "measurement reports do not recompute from the event tree: "
+                + json.dumps(verification, sort_keys=True)
+            )
 
 
 def execute_run(plan_path: Path, *, settings: Settings | None = None) -> dict[str, Any]:
