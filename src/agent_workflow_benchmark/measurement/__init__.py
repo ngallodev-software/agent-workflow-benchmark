@@ -1,5 +1,15 @@
 """Stable measurement contract independent of Agent-Workflow internals."""
 
+from .adapters import (
+    ADAPTER_SCHEMA,
+    EVENT_DRAFT_SCHEMA,
+    Adapter,
+    AdapterOutcome,
+    EventDraft,
+    PreparedInvocation,
+    record_events,
+    request_sha256,
+)
 from .attribution import (
     AGGREGATE_SCHEMA,
     ATTRIBUTION_SCHEMA,
@@ -38,14 +48,20 @@ from .recording import (
 )
 
 __all__ = [
+    "ADAPTER_SCHEMA",
     "AGGREGATE_SCHEMA",
     "ATTRIBUTION_SCHEMA",
     "DIMENSIONS",
+    "EVENT_DRAFT_SCHEMA",
     "EVENT_KINDS",
     "EVENT_SCHEMA",
     "EXPERIMENT_SCHEMA",
+    "Adapter",
+    "AdapterOutcome",
+    "EventDraft",
     "EventRecorder",
     "EventSpan",
+    "PreparedInvocation",
     "MeasurementContractError",
     "UNAVAILABLE",
     "aggregate_events",
@@ -63,6 +79,8 @@ __all__ = [
     "observed_tool_items",
     "read_measurement_event_tree",
     "read_measurement_events",
+    "record_events",
+    "request_sha256",
     "validate_event",
     "validate_event_tree",
     "validate_experiment_contract",
