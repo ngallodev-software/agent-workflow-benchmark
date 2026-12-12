@@ -16,6 +16,8 @@ from .attribution import (
     DIMENSIONS,
     attribution_report,
     derive_aggregates,
+    recompute_reports,
+    verify_reports,
 )
 from .evidence import (
     EVIDENCE_LAYOUT_SCHEMA,
@@ -130,6 +132,7 @@ __all__ = [
     "observed_tool_items",
     "read_measurement_event_tree",
     "read_measurement_events",
+    "recompute_reports",
     "record_events",
     "request_sha256",
     "validate_calibration",
@@ -138,6 +141,7 @@ __all__ = [
     "validate_event_tree",
     "validate_experiment_contract",
     "verify_manifest",
+    "verify_reports",
     "write_calibration_evidence",
     "write_manifest",
 ]
