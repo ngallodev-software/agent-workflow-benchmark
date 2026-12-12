@@ -798,6 +798,51 @@ def _bm5_skipped_phase(
     return record
 
 
+class AgentWorkflowRuntime(Protocol):
+    """The Agent-Workflow operations the phase adapter depends on.
+
+    This is the embedding contract. When Agent-Workflow publishes a supported
+    execution surface, only the default binding below changes.
+    """
+
+    def delegate(self, settings: Settings, **kwargs: Any) -> Any: ...
+
+    def observe(self, settings: Settings, agent_run_id: str) -> Mapping[str, Any]: ...
+
+    def terminate(self, settings: Settings, agent_run_id: str, grace_seconds: int) -> Any: ...
+
+    def run_dir(self, settings: Settings, agent_run_id: str) -> Path: ...
+
+    def paths(self, run_root: Path) -> Any: ...
+
+    def terminal_statuses(self) -> frozenset[str]: ...
+
+
+class _DefaultAgentWorkflowRuntime:
+    """Bind the adapter contract to the current Agent-Workflow modules."""
+
+    def delegate(self, settings: Settings, **kwargs: Any) -> Any:
+        return delegate_agent_run(settings, **kwargs)
+
+    def observe(self, settings: Settings, agent_run_id: str) -> Mapping[str, Any]:
+        return observe_agent_run(settings, agent_run_id)
+
+    def terminate(self, settings: Settings, agent_run_id: str, grace_seconds: int) -> Any:
+        return terminate_agent_run(settings, agent_run_id, grace_seconds)
+
+    def run_dir(self, settings: Settings, agent_run_id: str) -> Path:
+        return agent_workflow_run_dir(settings, agent_run_id)
+
+    def paths(self, run_root: Path) -> Any:
+        return AgentRunPaths(run_root)
+
+    def terminal_statuses(self) -> frozenset[str]:
+        return frozenset(TERMINAL_STATUSES)
+
+
+_DEFAULT_AGENT_WORKFLOW_RUNTIME = _DefaultAgentWorkflowRuntime()
+
+
 def _run_agent_workflow_phase_arm(
     settings: Settings,
     plan: Mapping[str, Any],
@@ -807,8 +852,11 @@ def _run_agent_workflow_phase_arm(
     phase: Mapping[str, Any],
     barrier: threading.Barrier,
     release: dict[str, float],
+    *,
+    runtime: AgentWorkflowRuntime | None = None,
 ) -> dict[str, Any]:
     """Execute one treatment through Agent-Workflow's real Agent Run lifecycle."""
+    runtime = runtime or _DEFAULT_AGENT_WORKFLOW_RUNTIME
     run_dir = Path(plan["coordinator"]["run_dir"])
     worktree = Path(str(arm["worktree"]))
     stage = Path(str(arm["stage_dir"]))
@@ -860,7 +908,7 @@ def _run_agent_workflow_phase_arm(
     delegate_error: str | None = None
     delegate_started_monotonic = time.monotonic()
     try:
-        delegate_agent_run(
+        runtime.delegate(
             settings,
             agent_run_id=agent_run_id,
             prompt_path=prompt_file,
@@ -884,21 +932,21 @@ def _run_agent_workflow_phase_arm(
     terminal_wait_started_monotonic = time.monotonic()
     if delegate_error is None:
         while True:
-            observed = observe_agent_run(settings, agent_run_id)
+            observed = dict(runtime.observe(settings, agent_run_id))
             durable = str(observed.get("status", "unknown"))
-            if durable in TERMINAL_STATUSES:
+            if durable in runtime.terminal_statuses():
                 break
             if time.monotonic() >= deadline:
                 timed_out = True
-                terminate_agent_run(settings, agent_run_id, 2)
-                observed = observe_agent_run(settings, agent_run_id)
+                runtime.terminate(settings, agent_run_id, 2)
+                observed = dict(runtime.observe(settings, agent_run_id))
                 break
             time.sleep(0.25)
     terminal_wait_seconds = round(time.monotonic() - terminal_wait_started_monotonic, 6)
 
     evidence_collection_started_monotonic = time.monotonic()
-    aw_root = agent_workflow_run_dir(settings, agent_run_id)
-    paths = AgentRunPaths(aw_root)
+    aw_root = runtime.run_dir(settings, agent_run_id)
+    paths = runtime.paths(aw_root)
     _copy_if_present(paths.output_log, stdout_path)
     _copy_if_present(paths.executor_stderr, stderr_path)
 
@@ -1173,6 +1221,9 @@ class AgentWorkflowPhaseAdapter:
     name = "agent-workflow"
     runner_kind = "agent-workflow"
 
+    def __init__(self, *, runtime: AgentWorkflowRuntime | None = None) -> None:
+        self._runtime = runtime
+
     def prepare(self, context: PhaseContext) -> PreparedPhase:
         def invoke() -> dict[str, Any]:
             if context.settings is None:
@@ -1188,6 +1239,7 @@ class AgentWorkflowPhaseAdapter:
                 context.phase,
                 context.barrier,
                 context.release,
+                runtime=self._runtime,
             )
 
         return PreparedPhase(
