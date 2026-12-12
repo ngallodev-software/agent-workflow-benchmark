@@ -16,7 +16,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.6.9-blue" alt="">
-  <img src="https://img.shields.io/badge/Agent--Workflow-%3E%3D0.12%2C%3C0.13-2ea44f" alt="">
+  <img src="https://img.shields.io/badge/Agent--Workflow-%3E%3D0.13%2C%3C0.14-2ea44f" alt="">
   <img src="https://img.shields.io/badge/comparative--eval-0.3.4-6f42c1" alt="">
   <img src="https://img.shields.io/badge/license-Apache--2.0-green" alt="">
 </p>
