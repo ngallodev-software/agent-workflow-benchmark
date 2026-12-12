@@ -64,6 +64,9 @@ def validate_event(value: object) -> dict[str, Any]:
         "provider_total_tokens",
         "cost_billed",
         "cost_estimated",
+        "context_transfer_tokens",
+        "context_transfer_bytes",
+        "coordination_seconds",
     ):
         if field in event:
             raw = event[field]

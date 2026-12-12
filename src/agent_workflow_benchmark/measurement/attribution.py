@@ -80,6 +80,9 @@ def _new_bucket() -> dict[str, Any]:
         "tokens": {field: _empty_measurement() for field in _TOKEN_FIELDS},
         "provider_total_tokens": _empty_measurement(),
         "costs": {field: _empty_measurement() for field in _COST_FIELDS},
+        "context_transfer_tokens": _empty_measurement(),
+        "context_transfer_bytes": _empty_measurement(),
+        "coordination_seconds": _empty_measurement(),
         "elapsed_seconds": 0.0,
         "elapsed_events": 0,
     }
@@ -94,6 +97,9 @@ def _add_event(bucket: dict[str, Any], event: Mapping[str, Any]) -> None:
     _add_value(bucket["provider_total_tokens"], event.get("provider_total_tokens"))
     for field in _COST_FIELDS:
         _add_value(bucket["costs"][field], event.get(field))
+    _add_value(bucket["context_transfer_tokens"], event.get("context_transfer_tokens"))
+    _add_value(bucket["context_transfer_bytes"], event.get("context_transfer_bytes"))
+    _add_value(bucket["coordination_seconds"], event.get("coordination_seconds"))
     if kind not in _CONTAINER_KINDS:
         duration = _seconds(event.get("started_at"), event.get("ended_at"))
         if duration is not None:
@@ -105,6 +111,61 @@ def _finish_bucket(bucket: dict[str, Any]) -> dict[str, Any]:
     bucket["counts_by_kind"] = dict(sorted(bucket["counts_by_kind"].items()))
     bucket["elapsed_seconds"] = round(bucket["elapsed_seconds"], 6)
     return bucket
+
+
+def _retry_and_failure(events: list[dict[str, Any]]) -> dict[str, Any]:
+    by_id = {str(event["event_id"]): event for event in events}
+
+    def attempt_key(event: Mapping[str, Any]) -> tuple[str, int] | None:
+        task_id = _resolve(event, "task_id", by_id)
+        attempt = event.get("attempt")
+        if task_id is None or not isinstance(attempt, int):
+            return None
+        return task_id, attempt
+
+    retried: set[tuple[str, int]] = set()
+    retry_events = 0
+    failed_attempts = 0
+    for event in events:
+        if event.get("kind") == "retry":
+            retry_events += 1
+            key = attempt_key(event)
+            if key is not None:
+                retried.add(key)
+        if event.get("kind") == "model_call" and event.get("status") != "completed":
+            failed_attempts += 1
+    retried_tokens = {field: _empty_measurement() for field in _TOKEN_FIELDS}
+    retried_costs = {field: _empty_measurement() for field in _COST_FIELDS}
+    failed_tokens = {field: _empty_measurement() for field in _TOKEN_FIELDS}
+    failed_costs = {field: _empty_measurement() for field in _COST_FIELDS}
+    for event in events:
+        key = attempt_key(event)
+        if key is not None and key in retried:
+            for field in _TOKEN_FIELDS:
+                _add_value(retried_tokens[field], event.get(field))
+            for field in _COST_FIELDS:
+                _add_value(retried_costs[field], event.get(field))
+        if event.get("kind") == "model_call" and event.get("status") != "completed":
+            for field in _TOKEN_FIELDS:
+                _add_value(failed_tokens[field], event.get(field))
+            for field in _COST_FIELDS:
+                _add_value(failed_costs[field], event.get(field))
+    return {
+        "retry_events": retry_events,
+        "retried_attempts": [
+            {"task_id": task_id, "attempt": attempt}
+            for task_id, attempt in sorted(retried)
+        ],
+        "retried_attempt_tokens": retried_tokens,
+        "retried_attempt_costs": retried_costs,
+        "failed_attempt_events": failed_attempts,
+        "failed_attempt_tokens": failed_tokens,
+        "failed_attempt_costs": failed_costs,
+        "basis": (
+            "retried attempts come from retry events; failed attempts from non-completed "
+            "model calls; both stay inside task totals instead of being discarded"
+        ),
+    }
 
 
 def _aggregate_validated(events: list[dict[str, Any]]) -> dict[str, Any]:
@@ -139,6 +200,16 @@ def _aggregate_validated(events: list[dict[str, Any]]) -> dict[str, Any]:
             "basis": "sum of input+output only for events exposing both; a partial sum is never labeled complete",
         },
         "costs": bucket["costs"],
+        "coordination_and_transfer": {
+            "context_transfer_tokens": bucket["context_transfer_tokens"],
+            "context_transfer_bytes": bucket["context_transfer_bytes"],
+            "coordination_seconds": bucket["coordination_seconds"],
+            "basis": (
+                "only fields recorded by an event are summed; context transfer and "
+                "coordination are unavailable when no event records them"
+            ),
+        },
+        "retry_and_failure": _retry_and_failure(events),
         "elapsed_seconds": round(bucket["elapsed_seconds"], 6),
         "elapsed_events": bucket["elapsed_events"],
         "elapsed_basis": "sum over non-container events; run/task/agent spans are excluded to avoid double counting",

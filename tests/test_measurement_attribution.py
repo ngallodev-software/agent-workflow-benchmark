@@ -157,3 +157,79 @@ def test_report_records_identity_and_limits():
 def test_attribution_rejects_broken_tree():
     with pytest.raises(MeasurementContractError):
         attribution_report([event("m1", parent="absent")])
+
+
+def retry_tree() -> list[dict]:
+    return [
+        event("task", kind="task", task_id="case-1"),
+        event("a1", parent="task", kind="agent", agent_id="workflow_full", attempt=1),
+        event(
+            "m1",
+            parent="a1",
+            agent_id="workflow_full",
+            attempt=1,
+            status="task_failed",
+            input_tokens=10,
+            output_tokens=1,
+            cost_billed=0.1,
+        ),
+        event(
+            "r1",
+            parent="task",
+            kind="retry",
+            task_id="case-1",
+            attempt=1,
+            status="retried",
+            error_class="infrastructure_failed",
+        ),
+        event("a2", parent="task", kind="agent", agent_id="workflow_full", attempt=2),
+        event(
+            "m2",
+            parent="a2",
+            agent_id="workflow_full",
+            attempt=2,
+            input_tokens=3,
+            output_tokens=1,
+            cost_billed=0.05,
+        ),
+    ]
+
+
+def test_retry_and_failed_attempt_costs_are_kept():
+    value = derive_aggregates(retry_tree())
+    retry = value["retry_and_failure"]
+    assert retry["retry_events"] == 1
+    assert retry["retried_attempts"] == [{"task_id": "case-1", "attempt": 1}]
+    assert retry["retried_attempt_tokens"]["input_tokens"] == {
+        "available_sum": 10.0,
+        "available_events": 1,
+        "unavailable_events": 0,
+    }
+    assert retry["retried_attempt_costs"]["cost_billed"]["available_sum"] == 0.1
+    assert retry["failed_attempt_events"] == 1
+    assert retry["failed_attempt_tokens"]["input_tokens"]["available_sum"] == 10.0
+    assert value["tokens"]["input_tokens"]["available_sum"] == 13.0
+
+
+def test_coordination_and_transfer_are_counted_separately():
+    events = [
+        event(
+            "m1",
+            context_transfer_tokens=120,
+            context_transfer_bytes=480,
+            coordination_seconds=0,
+        ),
+        event("m2", context_transfer_tokens=UNAVAILABLE, coordination_seconds=2.5),
+    ]
+    section = derive_aggregates(events)["coordination_and_transfer"]
+    assert section["context_transfer_tokens"] == {
+        "available_sum": 120.0,
+        "available_events": 1,
+        "unavailable_events": 1,
+    }
+    assert section["context_transfer_bytes"]["available_sum"] == 480.0
+    assert section["coordination_seconds"] == {
+        "available_sum": 2.5,
+        "available_events": 2,
+        "unavailable_events": 0,
+    }
