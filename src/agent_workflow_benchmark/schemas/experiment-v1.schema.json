@@ -1,0 +1,117 @@
+{
+  "$id": "agent-workflow-benchmark/experiment/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent-Workflow Benchmark Experiment Contract",
+  "description": "Stable experiment identity for the measurement foundation. Independent of Agent-Workflow internals.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "created_at", "hypothesis_id", "task", "environment",
+    "configuration", "evaluation", "accounting", "reproducibility", "evidence"
+  ],
+  "properties": {
+    "schema": {"const": "agent-workflow-benchmark/experiment/v1"},
+    "created_at": {"type": "string", "minLength": 1},
+    "hypothesis_id": {"type": "string", "minLength": 1},
+    "task": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["fixture_digest", "source", "requirements_digest", "expected_artifacts"],
+      "properties": {
+        "fixture_digest": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1},
+        "requirements_digest": {"type": "string", "minLength": 1},
+        "expected_artifacts": {"type": "array", "items": {"type": "string"}},
+        "oracle_ref": {"type": "string"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["os", "arch", "python", "network_policy"],
+      "properties": {
+        "os": {"type": "string", "minLength": 1},
+        "arch": {"type": "string", "minLength": 1},
+        "python": {"type": "string", "minLength": 1},
+        "container_image_digest": {"type": "string"},
+        "network_policy": {"type": "string", "minLength": 1}
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "harness", "harness_version", "model", "provider", "executor",
+        "permitted_capabilities", "skills", "orchestration_mode",
+        "context_strategy", "recovery_mode"
+      ],
+      "properties": {
+        "harness": {"type": "string", "minLength": 1},
+        "harness_version": {"type": "string", "minLength": 1},
+        "model": {"type": "string", "minLength": 1},
+        "provider": {"type": "string", "minLength": 1},
+        "executor": {"type": "string", "minLength": 1},
+        "permitted_capabilities": {"type": "array", "items": {"type": "string"}},
+        "skills": {"type": "array", "items": {"type": "string"}},
+        "orchestration_mode": {"type": "string", "minLength": 1},
+        "context_strategy": {"type": "string", "minLength": 1},
+        "recovery_mode": {"type": "string", "minLength": 1}
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["rubric_id", "deterministic_checks", "independence_class"],
+      "properties": {
+        "rubric_id": {"type": "string", "minLength": 1},
+        "deterministic_checks": {"type": "array", "items": {"type": "string"}},
+        "judge_config": {"type": "object"},
+        "independence_class": {
+          "enum": ["deterministic", "rubric", "model_judge", "human", "mixed"]
+        }
+      }
+    },
+    "accounting": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["method", "pricing_snapshot", "unavailable_fields"],
+      "properties": {
+        "method": {"type": "string", "minLength": 1},
+        "pricing_snapshot": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["source", "date"],
+          "properties": {
+            "source": {"type": "string", "minLength": 1},
+            "date": {"type": "string", "minLength": 1},
+            "model": {"type": "string"},
+            "provider": {"type": "string"}
+          }
+        },
+        "unavailable_fields": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "reproducibility": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["source_commits", "tool_versions", "prompts_digest", "seeds", "execution_order"],
+      "properties": {
+        "source_commits": {"type": "object", "additionalProperties": {"type": "string"}},
+        "tool_versions": {"type": "object", "additionalProperties": {"type": "string"}},
+        "prompts_digest": {"type": "string", "minLength": 1},
+        "seeds": {"type": "array", "items": {"type": "integer"}},
+        "execution_order": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["raw_path", "index_path", "retention_class"],
+      "properties": {
+        "raw_path": {"type": "string", "minLength": 1},
+        "index_path": {"type": "string", "minLength": 1},
+        "retention_class": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

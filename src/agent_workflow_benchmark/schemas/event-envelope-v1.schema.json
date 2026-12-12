@@ -1,0 +1,45 @@
+{
+  "$id": "agent-workflow-benchmark/event-envelope/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent-Workflow Benchmark Event Envelope",
+  "description": "One observed execution event. Parent-child links form the attribution tree.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "event_id", "experiment_id", "run_id", "kind", "started_at", "status"],
+  "properties": {
+    "schema": {"const": "agent-workflow-benchmark/event-envelope/v1"},
+    "event_id": {"type": "string", "minLength": 1},
+    "parent_event_id": {"type": ["string", "null"]},
+    "experiment_id": {"type": "string", "minLength": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "task_id": {"type": "string"},
+    "agent_id": {"type": "string"},
+    "attempt": {"type": "integer", "minimum": 0},
+    "kind": {
+      "enum": ["run", "task", "agent", "model_call", "tool_call", "state_transition", "retry", "checkpoint", "artifact", "evaluation"]
+    },
+    "started_at": {"type": "string", "minLength": 1},
+    "ended_at": {"type": ["string", "null"]},
+    "status": {"type": "string", "minLength": 1},
+    "model": {"type": "string"},
+    "provider": {"type": "string"},
+    "input_tokens": {"$ref": "#/$defs/measurement"},
+    "output_tokens": {"$ref": "#/$defs/measurement"},
+    "cached_input_tokens": {"$ref": "#/$defs/measurement"},
+    "reasoning_tokens": {"$ref": "#/$defs/measurement"},
+    "cost_billed": {"$ref": "#/$defs/measurement"},
+    "cost_estimated": {"$ref": "#/$defs/measurement"},
+    "currency": {"type": "string"},
+    "tool_name": {"type": "string"},
+    "error_class": {"type": "string"},
+    "artifact_refs": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "measurement": {
+      "oneOf": [
+        {"type": "number", "minimum": 0},
+        {"const": "unavailable"}
+      ]
+    }
+  }
+}
