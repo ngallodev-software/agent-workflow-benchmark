@@ -27,12 +27,16 @@ from .contracts import (BENCHMARK_ARM_SCHEMA, BENCHMARK_PAIR_SCHEMA,
 from .events import append_event
 from .metrics import aggregate_usage, load_usage, normalize_usage
 from .pairing import attempts_for
+from ..measurement.attribution import attribution_report, derive_aggregates
+from ..measurement.experiment import MeasurementContractError
 from ..measurement.recording import (
     EventRecorder,
     EventSpan,
     artifact_ref,
     ensure_reproducibility,
+    measurement_dir,
     observed_tool_items,
+    read_measurement_event_tree,
 )
 
 TERMINAL_PHASE_STATES = {"completed", "task_failed", "infrastructure_failed", "timed_out"}
@@ -1387,6 +1391,7 @@ def _record_phase_measurements(
             task_id=task_id,
             agent_id=arm_name,
             attempt=attempt_number,
+            stage=str(record.get("phase_id") or "") or None,
         )
         recorder.record(
             model_span,
@@ -1655,6 +1660,18 @@ def execute_pair(
     return value
 
 
+def _write_measurement_reports(run_dir: Path, recorder: EventRecorder) -> None:
+    try:
+        events = read_measurement_event_tree(run_dir)
+        scope = "run"
+    except MeasurementContractError:
+        events = recorder.session_events()
+        scope = "session"
+    directory = measurement_dir(run_dir)
+    atomic_write_json(directory / "aggregates.json", derive_aggregates(events))
+    atomic_write_json(directory / "attribution.json", attribution_report(events, scope=scope))
+
+
 def execute_run(plan_path: Path, *, settings: Settings | None = None) -> dict[str, Any]:
     resolved_plan = plan_path.resolve()
     plan = read_object(resolved_plan)
@@ -1710,6 +1727,7 @@ def execute_run(plan_path: Path, *, settings: Settings | None = None) -> dict[st
             status="completed",
         )
         recorder.validate_session()
+        _write_measurement_reports(run_dir, recorder)
         return state
     except Exception as exc:
         state.update(state="failed", updated_at=utc_now(), error=str(exc))

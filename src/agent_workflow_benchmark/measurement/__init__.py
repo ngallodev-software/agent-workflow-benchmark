@@ -1,5 +1,12 @@
 """Stable measurement contract independent of Agent-Workflow internals."""
 
+from .attribution import (
+    AGGREGATE_SCHEMA,
+    ATTRIBUTION_SCHEMA,
+    DIMENSIONS,
+    attribution_report,
+    derive_aggregates,
+)
 from .events import (
     EVENT_KINDS,
     EVENT_SCHEMA,
@@ -26,10 +33,14 @@ from .recording import (
     experiment_configuration,
     experiment_id_for_plan,
     observed_tool_items,
+    read_measurement_event_tree,
     read_measurement_events,
 )
 
 __all__ = [
+    "AGGREGATE_SCHEMA",
+    "ATTRIBUTION_SCHEMA",
+    "DIMENSIONS",
     "EVENT_KINDS",
     "EVENT_SCHEMA",
     "EXPERIMENT_SCHEMA",
@@ -39,8 +50,10 @@ __all__ = [
     "UNAVAILABLE",
     "aggregate_events",
     "artifact_ref",
+    "attribution_report",
     "canonical_json",
     "collect_reproducibility",
+    "derive_aggregates",
     "ensure_reproducibility",
     "experiment_configuration",
     "experiment_id_for_plan",
@@ -48,6 +61,7 @@ __all__ = [
     "normalize_cost",
     "normalize_usage",
     "observed_tool_items",
+    "read_measurement_event_tree",
     "read_measurement_events",
     "validate_event",
     "validate_event_tree",

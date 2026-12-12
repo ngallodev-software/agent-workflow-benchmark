@@ -55,7 +55,16 @@ def validate_event(value: object) -> dict[str, Any]:
         raise MeasurementContractError("event parent_event_id must be a string or null")
     if parent == event.get("event_id"):
         raise MeasurementContractError("event cannot be its own parent")
-    for field in ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_tokens", "cost_billed", "cost_estimated"):
+    for field in (
+        "input_tokens",
+        "output_tokens",
+        "cached_input_tokens",
+        "cache_write_input_tokens",
+        "reasoning_tokens",
+        "provider_total_tokens",
+        "cost_billed",
+        "cost_estimated",
+    ):
         if field in event:
             raw = event[field]
             if raw != UNAVAILABLE and _number(raw) is None:

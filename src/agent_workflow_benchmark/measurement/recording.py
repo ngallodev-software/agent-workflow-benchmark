@@ -118,7 +118,9 @@ def usage_fields(usage: Mapping[str, Any]) -> dict[str, Any]:
         "input_tokens": measured("input_tokens"),
         "output_tokens": measured("output_tokens"),
         "cached_input_tokens": measured("cached_input_tokens"),
+        "cache_write_input_tokens": measured("cache_write_input_tokens"),
         "reasoning_tokens": measured("reasoning_output_tokens"),
+        "provider_total_tokens": measured("provider_total_tokens"),
     }
 
 
@@ -364,6 +366,9 @@ class EventSpan:
     task_id: str | None = None
     agent_id: str | None = None
     attempt: int | None = None
+    stage: str | None = None
+    skill: str | None = None
+    integration: str | None = None
 
 
 class EventRecorder:
@@ -427,6 +432,9 @@ class EventRecorder:
         task_id: str | None = None,
         agent_id: str | None = None,
         attempt: int | None = None,
+        stage: str | None = None,
+        skill: str | None = None,
+        integration: str | None = None,
     ) -> EventSpan:
         from .events import EVENT_KINDS
 
@@ -443,6 +451,9 @@ class EventRecorder:
             task_id=task_id,
             agent_id=agent_id,
             attempt=attempt,
+            stage=stage,
+            skill=skill,
+            integration=integration,
         )
 
     def record(
@@ -477,6 +488,12 @@ class EventRecorder:
             event["agent_id"] = span.agent_id
         if span.attempt is not None:
             event["attempt"] = span.attempt
+        if span.stage is not None:
+            event["stage"] = span.stage
+        if span.skill is not None:
+            event["skill"] = span.skill
+        if span.integration is not None:
+            event["integration"] = span.integration
         if model:
             event["model"] = model
         if provider:
@@ -506,11 +523,18 @@ class EventRecorder:
     def emit(self, kind: str, **fields: Any) -> dict[str, Any]:
         span_fields = {
             key: fields.pop(key)
-            for key in ("parent", "task_id", "agent_id", "attempt")
+            for key in ("parent", "task_id", "agent_id", "attempt", "stage", "skill", "integration")
             if key in fields
         }
         span = self.span(kind, **span_fields)
         return self.record(span, **fields)
+
+
+def read_measurement_event_tree(run_dir: Path) -> list[dict[str, Any]]:
+    """Read the event log and validate parent links, uniqueness and acyclicity."""
+    from .events import validate_event_tree
+
+    return validate_event_tree(read_measurement_events(run_dir))
 
 
 def read_measurement_events(run_dir: Path) -> list[dict[str, Any]]:

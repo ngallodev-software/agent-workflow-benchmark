@@ -270,3 +270,13 @@ def test_execute_run_emits_run_events_and_reproducibility(tmp_path):
     )
     assert reproducibility["experiment_id"] == events[0]["experiment_id"]
     assert reproducibility["plan_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
+    aggregates = json.loads(
+        (run_dir / "measurement" / "aggregates.json").read_text(encoding="utf-8")
+    )
+    assert aggregates["event_count"] == 2
+    attribution = json.loads(
+        (run_dir / "measurement" / "attribution.json").read_text(encoding="utf-8")
+    )
+    assert attribution["scope"] == "run"
+    assert attribution["event_count"] == 2
+    assert attribution["aggregates"] == aggregates
