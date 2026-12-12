@@ -179,3 +179,9 @@ def test_normalize_usage_ignores_invalid_numbers():
     result = normalize_usage({"input_tokens": -1, "output_tokens": True})
     assert result["input_tokens"] == UNAVAILABLE
     assert result["output_tokens"] == UNAVAILABLE
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -1, True, 1.5])
+def test_normalize_usage_rejects_invalid_token_values(bad):
+    result = normalize_usage({"input_tokens": bad})
+    assert result["input_tokens"] == UNAVAILABLE

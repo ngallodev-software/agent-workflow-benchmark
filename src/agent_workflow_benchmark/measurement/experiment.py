@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -70,9 +71,16 @@ class MeasurementContractError(ValueError):
 def _number(value: object) -> int | float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if value < 0:
+    if not math.isfinite(value) or value < 0:
         return None
     return value
+
+
+def _token_number(value: object) -> int | None:
+    number = _number(value)
+    if number is None or not float(number).is_integer():
+        return None
+    return int(number)
 
 
 def canonical_json(value: object) -> str:
@@ -130,7 +138,7 @@ def normalize_usage(usage: object) -> dict[str, int | float | str]:
     source = usage if isinstance(usage, Mapping) else {}
     prompt_details = source.get("prompt_tokens_details")
     completion_details = source.get("completion_tokens_details")
-    cached = _number(
+    cached = _token_number(
         source.get(
             "cached_input_tokens",
             source.get(
@@ -144,7 +152,7 @@ def normalize_usage(usage: object) -> dict[str, int | float | str]:
             ),
         )
     )
-    reasoning = _number(
+    reasoning = _token_number(
         source.get(
             "reasoning_tokens",
             completion_details.get("reasoning_tokens")
@@ -153,8 +161,8 @@ def normalize_usage(usage: object) -> dict[str, int | float | str]:
         )
     )
     values = {
-        "input_tokens": _number(source.get("input_tokens", source.get("prompt_tokens"))),
-        "output_tokens": _number(source.get("output_tokens", source.get("completion_tokens"))),
+        "input_tokens": _token_number(source.get("input_tokens", source.get("prompt_tokens"))),
+        "output_tokens": _token_number(source.get("output_tokens", source.get("completion_tokens"))),
         "cached_input_tokens": cached,
         "reasoning_tokens": reasoning,
     }
@@ -162,7 +170,7 @@ def normalize_usage(usage: object) -> dict[str, int | float | str]:
     for field in _TOKEN_FIELDS:
         value = values[field]
         normalized[field] = UNAVAILABLE if value is None else value
-    provider_total = _number(source.get("provider_total_tokens", source.get("total_tokens")))
+    provider_total = _token_number(source.get("provider_total_tokens", source.get("total_tokens")))
     normalized["provider_total_tokens"] = (
         UNAVAILABLE if provider_total is None else provider_total
     )
