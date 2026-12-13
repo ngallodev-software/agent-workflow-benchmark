@@ -16,18 +16,32 @@ from agent_workflow_benchmark.benchmarking.pilot import (
 def write_plan(tmp_path: Path) -> Path:
     run_dir = tmp_path / "run"
     run_dir.mkdir()
-    plan = {"run_id": "run-1", "coordinator": {"run_dir": str(run_dir)}}
+    plan = {
+        "run_id": "run-1",
+        "coordinator": {"run_dir": str(run_dir)},
+        "pairs": [
+            {
+                "pair_id": "p1",
+                "attempts": [
+                    {
+                        "attempt": 1,
+                        "arms": {"control_raw": {"stage_dir": str(tmp_path / "stage")}},
+                    }
+                ],
+            }
+        ],
+    }
     path = run_dir / "run-plan.json"
     path.write_text(json.dumps(plan), encoding="utf-8")
     return path
 
 
-def phase_path(run_dir: Path) -> Path:
-    return run_dir / "ps" / "p-1" / "a01" / "ph" / "p2" / "phase.json"
+def phase_path(tmp_path: Path) -> Path:
+    return tmp_path / "stage" / "ph" / "p2" / "phase.json"
 
 
 def test_counts():
-    assert phase_record_count(Path("/nonexistent")) == 0
+    assert phase_record_count({}) == 0
     assert pair_record_count(Path("/nonexistent")) == 0
 
 
@@ -38,7 +52,7 @@ def test_interrupts_then_resumes_without_duplicate_pairs(tmp_path):
 
     def runner(plan, settings):
         if not marker.exists():
-            path = phase_path(run_dir)
+            path = phase_path(tmp_path)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("{}", encoding="utf-8")
             marker.write_text("1", encoding="utf-8")

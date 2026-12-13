@@ -8,6 +8,8 @@ whether recovery succeeded without duplicating completed work.
 from __future__ import annotations
 
 import multiprocessing
+import os
+import signal
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -19,9 +21,24 @@ from .common import read_object
 INTERRUPTION_SCHEMA = "agent-workflow/modernization-pilot-interruption/v1"
 
 
-def phase_record_count(run_dir: Path) -> int:
-    """Count terminal phase records already written under a run directory."""
-    return len(list(Path(run_dir).glob("ps/*/a*/ph/*/phase.json")))
+def phase_record_count(plan: Mapping[str, Any]) -> int:
+    """Count terminal phase records in the plan's arm stage directories."""
+    count = 0
+    for pair in plan.get("pairs") or []:
+        if not isinstance(pair, Mapping):
+            continue
+        attempts = pair.get("attempts") or [{"arms": pair.get("arms") or {}}]
+        for attempt in attempts:
+            if not isinstance(attempt, Mapping):
+                continue
+            arms = attempt.get("arms") if isinstance(attempt.get("arms"), Mapping) else {}
+            for arm in arms.values():
+                if not isinstance(arm, Mapping):
+                    continue
+                stage = arm.get("stage_dir")
+                if stage:
+                    count += len(list((Path(str(stage)) / "ph").glob("*/phase.json")))
+    return count
 
 
 def pair_record_count(run_dir: Path) -> int:
@@ -35,12 +52,27 @@ def _default_runner(plan_path: Path, settings: Any) -> Mapping[str, Any]:
     return execute_run(plan_path, settings=settings)
 
 
+def _kill_process_group(process: multiprocessing.Process) -> None:
+    """Kill the child's whole session so executor descendants cannot survive."""
+    try:
+        if os.getpgid(process.pid) == process.pid:
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except ProcessLookupError:
+        return
+
+
 def _child_entry(
     runner: Callable[[Path, Any], Mapping[str, Any]],
     plan_path: Path,
     settings: Any,
     queue: Any,
 ) -> None:
+    try:
+        os.setsid()
+    except OSError:
+        pass
     try:
         state = runner(plan_path, settings)
         queue.put({"state": dict(state) if isinstance(state, Mapping) else state, "error": None})
@@ -82,13 +114,13 @@ def run_with_interruption(
     observed_phase_records = 0
     try:
         while process.is_alive():
-            observed_phase_records = phase_record_count(run_dir)
+            observed_phase_records = phase_record_count(plan)
             if observed_phase_records >= interrupt_after_phase_records:
-                process.kill()
+                _kill_process_group(process)
                 interrupted = True
                 break
             if time.monotonic() - started > timeout_seconds:
-                process.kill()
+                _kill_process_group(process)
                 raise TimeoutError(
                     "interruption driver timed out before durable phase evidence appeared"
                 )
