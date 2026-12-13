@@ -1,8 +1,29 @@
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
 from typing import Any, Mapping
 
 from agent_workflow.errors import WorkflowError
+
+
+def pair_fs_id(pair: Mapping[str, Any]) -> str:
+    """Compact filesystem identity for one pair's durable state."""
+    identity = f"{pair['case_id']}|{pair['repetition']}"
+    return "p-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:8]
+
+
+def pair_state_dir(run_dir: Path, pair: Mapping[str, Any]) -> Path:
+    """The single durable pair-state directory shared by all stages."""
+    return Path(run_dir) / "ps" / pair_fs_id(pair)
+
+
+def pair_state_path(run_dir: Path, pair: Mapping[str, Any]) -> Path:
+    return pair_state_dir(run_dir, pair) / "pair.json"
+
+
+def attempt_state_dir(run_dir: Path, pair: Mapping[str, Any], attempt: int) -> Path:
+    return pair_state_dir(run_dir, pair) / f"a{int(attempt):02d}"
 
 
 def attempts_for(pair: Mapping[str, Any]) -> list[dict[str, Any]]:

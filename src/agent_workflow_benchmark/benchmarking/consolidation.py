@@ -9,7 +9,7 @@ from agent_workflow.util import atomic_write_json, sha256_file, utc_now
 from .common import copy_tree, file_inventory, read_object, verify_manifest, write_manifest
 from .contracts import BENCHMARK_CONSOLIDATION_SCHEMA, validate_value
 from .events import append_event
-from .pairing import attempts_for, selected_arms
+from .pairing import attempt_state_dir, attempts_for, pair_state_path, selected_arms
 
 
 def _copy_verified(source: Path, destination: Path) -> list[dict[str, Any]]:
@@ -68,7 +68,7 @@ def consolidate_run(plan_path: Path) -> dict[str, Any]:
     for pair in plan["pairs"]:
         pair_destination = run_dir / "pairs" / str(pair["case_id"]) / f"r{int(pair['repetition']):02d}"
         pair_destination.mkdir(parents=True, exist_ok=True)
-        pair_state = run_dir / "pair-state" / str(pair["case_id"]) / f"r{int(pair['repetition']):02d}" / "pair.json"
+        pair_state = pair_state_path(run_dir, pair)
         if not pair_state.is_file():
             raise WorkflowError(f"pair evidence missing: {pair_state}")
         shutil.copy2(pair_state, pair_destination / "pair.json")
@@ -86,7 +86,7 @@ def consolidate_run(plan_path: Path) -> dict[str, Any]:
         # Preserve every attempted run for retry and infrastructure analysis.
         for attempt in attempts_for(pair):
             attempt_destination = pair_destination / "attempts" / f"attempt-{int(attempt['attempt']):02d}"
-            evidence_path = run_dir / "pair-state" / str(pair["case_id"]) / f"r{int(pair['repetition']):02d}" / f"attempt-{int(attempt['attempt']):02d}" / "attempt.json"
+            evidence_path = attempt_state_dir(run_dir, pair, int(attempt["attempt"])) / "attempt.json"
             if not evidence_path.is_file():
                 continue
             attempt_destination.mkdir(parents=True, exist_ok=True)

@@ -17,7 +17,7 @@ from .contracts import (BENCHMARK_ARM_SCHEMA, BENCHMARK_PAIR_SCHEMA,
                         BENCHMARK_PHASE_REVIEW_SCHEMA, validate_value)
 from .events import append_event
 from .metrics import aggregate_usage
-from .pairing import attempts_for
+from .pairing import attempt_state_dir, attempts_for, pair_state_dir
 from .phase_adapters import _phase_fs_id, _run_phase_arm
 from ..measurement.attribution import attribution_report, derive_aggregates, verify_reports
 from ..measurement.experiment import MeasurementContractError
@@ -37,13 +37,8 @@ from ..measurement.recording import (
 
 
 
-def _pair_fs_id(pair: Mapping[str, Any]) -> str:
-    identity = f"{pair['case_id']}|{pair['repetition']}"
-    return "p-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:8]
-
-
 def _pair_state_dir(plan: Mapping[str, Any], pair: Mapping[str, Any]) -> Path:
-    return Path(str(plan["coordinator"]["run_dir"])) / "ps" / _pair_fs_id(pair)
+    return pair_state_dir(Path(str(plan["coordinator"]["run_dir"])), pair)
 
 
 def _attempt_state_dir(
@@ -51,7 +46,9 @@ def _attempt_state_dir(
     pair: Mapping[str, Any],
     attempt: Mapping[str, Any],
 ) -> Path:
-    return _pair_state_dir(plan, pair) / f"a{int(attempt['attempt']):02d}"
+    return attempt_state_dir(
+        Path(str(plan["coordinator"]["run_dir"])), pair, int(attempt["attempt"])
+    )
 
 
 

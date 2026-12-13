@@ -8,6 +8,7 @@ from agent_workflow.errors import WorkflowError
 from agent_workflow.util import atomic_write_bytes, atomic_write_json, utc_now
 from .common import read_object, write_manifest
 from .contracts import BENCHMARK_REPORT_SCHEMA, validate_spec, validate_value
+from .pairing import pair_state_path
 from .statistics import paired_bootstrap_interval
 
 
@@ -72,9 +73,7 @@ def build_report(plan_path: Path) -> dict[str, Any]:
     complete_human_pairs = 0
     for pair in plan["pairs"]:
         pair_reviews = reviews.get(str(pair["pair_id"]), [])
-        pair_state = read_object(
-            run_dir / "pair-state" / str(pair["case_id"]) / f"r{int(pair['repetition']):02d}" / "pair.json"
-        )
+        pair_state = read_object(pair_state_path(run_dir, pair))
         human_by_arm: dict[str, list[float]] = {"control_raw": [], "workflow_full": []}
         blocking_by_arm: dict[str, list[str]] = {"control_raw": [], "workflow_full": []}
         preferences: list[str] = []
