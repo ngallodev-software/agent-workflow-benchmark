@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_workflow_benchmark.benchmarking.runner import _executor_context_diagnostics
+from agent_workflow_benchmark.benchmarking.phase_adapters import _executor_context_diagnostics
 
 
 def test_executor_context_diagnostics_surfaces_bm5_protocol_attribution(tmp_path: Path) -> None:

@@ -231,3 +231,45 @@ def test_value_smoke_executes_real_agent_workflow_lifecycle(tmp_path: Path) -> N
         assert diagnostics["prompt_bytes"] > 0
         assert diagnostics["stdout_bytes"] >= 0
         assert "provider_evidence" in diagnostics
+
+
+def test_v1_run_plan_omits_the_evaluator_ref(tmp_path: Path) -> None:
+    from agent_workflow_benchmark.benchmarking.service import export_builtin_suite
+
+    fake_codex = tmp_path / "bin" / "codex"
+    _write_fake_codex(fake_codex)
+    suite = tmp_path / "suite"
+    exported = export_builtin_suite(suite, benchmark_id="priority-picker-fast-v1")
+    spec = Path(exported["spec"])
+    fixture = tmp_path / "fixture"
+    materialize_fixture(spec, fixture)
+    executor = tmp_path / "codex-synthetic.json"
+    _write_fake_codex_executor(
+        suite / "executors" / "codex-subscription.json", executor, fake_codex
+    )
+    base = defaults(tmp_path / "config.toml")
+    settings = replace(
+        base,
+        worktree_root=tmp_path / "worktrees",
+        state_root=tmp_path / "state",
+        require_clean_source=False,
+        executors={**base.executors, "codex": [str(fake_codex)]},
+    )
+    planned = create_run_plan(
+        settings,
+        spec_path=spec,
+        executor_path=executor,
+        repo=fixture,
+        base_ref="HEAD",
+        repetitions=1,
+        worktree_root=None,
+        allow_dirty=False,
+        assistance_cohort="unassisted",
+        policy_path=suite / "policies" / "development.json",
+        runtime_lock_path=None,
+        codebase_memory_mode="none",
+    )
+    plan = read_object(Path(planned["run_plan"]))
+    assert plan["schema"] == "agent-workflow/benchmark-run/v1"
+    assert "evaluator_ref" not in plan["scoring_identity"]
+    assert plan["scoring_identity"]["evaluator_sha256"]

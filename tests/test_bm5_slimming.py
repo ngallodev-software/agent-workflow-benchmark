@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_workflow_benchmark.benchmarking.runner import (
+from agent_workflow_benchmark.benchmarking.phase_adapters import (
     _bm5_acceptance_commands,
     _bm5_verify_skip_decision,
 )

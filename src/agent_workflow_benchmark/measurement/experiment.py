@@ -120,6 +120,14 @@ def validate_experiment_contract(value: object) -> dict[str, Any]:
             raise MeasurementContractError(
                 f"experiment contract {section} is missing fields: {', '.join(absent)}"
             )
+    from .evaluation import EXPERIMENT_INDEPENDENCE_CLASSES
+
+    independence = contract["evaluation"].get("independence_class")
+    if independence not in EXPERIMENT_INDEPENDENCE_CLASSES:
+        raise MeasurementContractError(
+            "experiment evaluation independence_class must be one of "
+            + ", ".join(EXPERIMENT_INDEPENDENCE_CLASSES)
+        )
     return contract
 
 

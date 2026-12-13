@@ -99,3 +99,38 @@ def test_git_evidence_captures_committed_and_untracked_paths(tmp_path: Path) -> 
     assert "tracked.txt" in patch
     assert "untracked.txt" in patch
     assert evidence["patch_bytes"] > 0
+
+
+def test_git_evidence_excludes_benchmark_owned_stage_dir(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "Benchmark"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "user.email", "benchmark@example.invalid"],
+        check=True,
+    )
+    (repo / "base.txt").write_text("base\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "base.txt"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-qm", "base"], check=True)
+    base = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"],
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout.strip()
+    stage = repo / ".awb"
+    stage.mkdir()
+    (stage / "input.json").write_text("{}", encoding="utf-8")
+    (repo / "task.txt").write_text("task\n", encoding="utf-8")
+
+    evidence = _git_evidence(
+        {"base_revision": base},
+        {"worktree": str(repo), "stage_dir": str(stage)},
+    )
+
+    assert evidence["untracked_paths"] == ["task.txt"]
+    assert evidence["changed_paths"] == ["task.txt"]
+    patch = (stage / "patch.diff").read_text(encoding="utf-8")
+    assert "task.txt" in patch
+    assert ".awb/input.json" not in patch
