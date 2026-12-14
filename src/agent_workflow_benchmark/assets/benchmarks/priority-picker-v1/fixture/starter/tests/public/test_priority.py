@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from dom_contract import web_id_contract_violations
 from priority_picker.priority import (
     BacklogValidationError,
     calculate_priority,
@@ -44,6 +45,15 @@ class PriorityTests(unittest.TestCase):
             path = export_ordering([ITEM], Path(directory) / "ordering.json")
             self.assertTrue(path.is_file())
             self.assertIn('"id": "A"', path.read_text(encoding="utf-8"))
+
+    def test_dom_id_contract(self) -> None:
+        web = Path(__file__).resolve().parents[2] / "priority_picker" / "web"
+        violations = web_id_contract_violations(web)
+        self.assertEqual(
+            violations,
+            [],
+            "app.js id lookups missing from index.html: " + "; ".join(violations),
+        )
 
 
 if __name__ == "__main__":
