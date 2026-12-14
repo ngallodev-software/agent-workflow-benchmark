@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from urllib.request import urlopen
 
+from dom_contract import web_id_contract_violations
 from priority_picker.priority import (
     BacklogValidationError, calculate_priority, export_ordering, filter_items,
     rank_items, sort_items, validate_items,
@@ -42,6 +43,15 @@ class PriorityTests(unittest.TestCase):
             self.assertEqual(value[0]["id"], "A")
         from priority_picker.server import Handler
         self.assertTrue(callable(getattr(Handler, "do_GET", None)))
+
+    def test_dom_id_contract(self) -> None:
+        web = Path(__file__).resolve().parents[2] / "priority_picker" / "web"
+        violations = web_id_contract_violations(web)
+        self.assertEqual(
+            violations,
+            [],
+            "app.js id lookups missing from index.html: " + "; ".join(violations),
+        )
 
 if __name__ == "__main__":
     unittest.main()
