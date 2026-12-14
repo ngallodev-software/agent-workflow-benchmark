@@ -175,6 +175,13 @@ def test_value_smoke_executes_real_agent_workflow_lifecycle(tmp_path: Path) -> N
     plan_path = Path(planned["run_plan"])
     plan = read_object(plan_path)
     assert all(item["passed"] for item in plan["treatment_runtime_checks"])
+    assert plan["executor"]["executor_version"] == "0.0.0-benchmark-test"
+    assert plan["executor"]["executor_version_configured"] == "0.0.0-benchmark-test"
+    assert plan["executor"]["executor_version_source"] == "configured"
+    assert (
+        plan["environment"]["executor"]["executor_version"]
+        == plan["executor"]["executor_version"]
+    )
 
     coordinator = Path(plan["coordinator"]["worktree"])
     assert coordinator.name == "c"

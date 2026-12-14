@@ -68,6 +68,59 @@ def test_toolchain_identity_prefers_stack_install_provenance(tmp_path: Path, mon
     assert identity["source_provenance"] == "stack-install-manifest"
 
 
+def test_executor_version_resolution_prefers_cli_report(monkeypatch) -> None:
+    class Identity:
+        version = "codex-cli 9.9.9"
+
+    monkeypatch.setattr(
+        benchmark_planning,
+        "executable_identity",
+        lambda argv, probe_version: Identity(),
+    )
+
+    value = benchmark_planning._resolve_executor_version(
+        {"executor_version": "runtime-detected", "argv_template": ["codex"]}
+    )
+
+    assert value["executor_version"] == "codex-cli 9.9.9"
+    assert value["executor_version_configured"] == "runtime-detected"
+    assert value["executor_version_source"] == "cli"
+
+
+def test_executor_version_resolution_keeps_placeholder_without_cli(monkeypatch) -> None:
+    class Identity:
+        version = None
+
+    monkeypatch.setattr(
+        benchmark_planning,
+        "executable_identity",
+        lambda argv, probe_version: Identity(),
+    )
+
+    value = benchmark_planning._resolve_executor_version(
+        {"executor_version": "runtime-detected", "argv_template": ["codex"]}
+    )
+
+    assert value["executor_version"] == "runtime-detected"
+    assert value["executor_version_configured"] == "runtime-detected"
+    assert value["executor_version_source"] == "runtime-detected"
+
+
+def test_executor_version_resolution_keeps_configured_version(monkeypatch) -> None:
+    def unexpected_probe(*_args, **_kwargs):
+        raise AssertionError("configured executor versions must not probe the CLI")
+
+    monkeypatch.setattr(benchmark_planning, "executable_identity", unexpected_probe)
+
+    value = benchmark_planning._resolve_executor_version(
+        {"executor_version": "1.2.3", "argv_template": ["codex"]}
+    )
+
+    assert value["executor_version"] == "1.2.3"
+    assert value["executor_version_configured"] == "1.2.3"
+    assert value["executor_version_source"] == "configured"
+
+
 def test_generic_priority_picker_export_uses_future_gpt6_model(tmp_path: Path) -> None:
     import json
 
