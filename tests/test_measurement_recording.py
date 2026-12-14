@@ -6,6 +6,7 @@ import threading
 
 import pytest
 
+import agent_workflow_benchmark.measurement.recording as measurement_recording
 from agent_workflow_benchmark.measurement import UNAVAILABLE
 from agent_workflow_benchmark.measurement.events import validate_event_tree
 from agent_workflow_benchmark.measurement.experiment import MeasurementContractError
@@ -145,6 +146,61 @@ def test_collect_reproducibility_records_required_metadata():
 def test_reproducibility_does_not_store_raw_nonce():
     value = collect_reproducibility(plan())
     assert "secret-nonce-1" not in json.dumps(value)
+
+
+def test_collect_reproducibility_records_executed_sources(monkeypatch):
+    executed = {
+        "agent-workflow": {
+            "module": "agent_workflow",
+            "path": "/executed/agent_workflow",
+            "revision": "executed-aw",
+            "dirty": True,
+            "content_sha256": "a" * 64,
+            "provenance": "imported-module",
+        },
+        "agent-workflow-benchmark": {
+            "module": "agent_workflow_benchmark",
+            "path": "/executed/agent_workflow_benchmark",
+            "revision": "executed-bm",
+            "dirty": False,
+            "content_sha256": "b" * 64,
+            "provenance": "imported-module",
+        },
+        "typesafe-sdk": {
+            "module": "typesafe_sdk",
+            "path": "/executed/typesafe_sdk",
+            "revision": None,
+            "dirty": None,
+            "content_sha256": "c" * 64,
+            "provenance": "imported-module",
+        },
+    }
+    monkeypatch.setattr(measurement_recording, "executed_sources", lambda: executed)
+
+    value = collect_reproducibility(plan())
+
+    assert value["executed_sources"] == executed
+    assert value["source_commits"]["agent-workflow"] == "aw123"
+    assert value["source_commits"]["agent-workflow:executed"] == "executed-aw"
+    assert value["source_commits"]["agent-workflow-benchmark:executed"] == "executed-bm"
+    assert "typesafe-sdk:executed" not in value["source_commits"]
+
+
+def test_collect_reproducibility_records_executor_version_provenance(monkeypatch):
+    monkeypatch.setattr(measurement_recording, "executed_sources", lambda: {})
+    value = plan()
+    value["executor"] = {
+        **value["executor"],
+        "executor_version": "codex-cli 9.9.9",
+        "executor_version_configured": "runtime-detected",
+        "executor_version_source": "cli",
+    }
+
+    record = collect_reproducibility(value)
+
+    assert record["model_provider"]["executor_version"] == "codex-cli 9.9.9"
+    assert record["model_provider"]["executor_version_configured"] == "runtime-detected"
+    assert record["model_provider"]["executor_version_source"] == "cli"
 
 
 def test_ensure_reproducibility_is_write_once_and_rejects_plan_change(tmp_path):
@@ -290,6 +346,10 @@ def test_execute_run_emits_run_events_and_reproducibility(tmp_path):
     )
     assert reproducibility["experiment_id"] == events[0]["experiment_id"]
     assert reproducibility["plan_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
+    assert reproducibility["model_provider"]["executor_version"] == "1.2.3"
+    benchmark_source = reproducibility["executed_sources"]["agent-workflow-benchmark"]
+    assert benchmark_source["path"]
+    assert benchmark_source["content_sha256"]
     aggregates = json.loads(
         (run_dir / "measurement" / "aggregates.json").read_text(encoding="utf-8")
     )

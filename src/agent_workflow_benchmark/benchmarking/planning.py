@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlparse
 from agent_workflow.config import Settings
 from agent_workflow.errors import WorkflowError
 from agent_workflow.git import assert_clean, snapshot
-from agent_workflow.process import EnvironmentPolicy, run
+from agent_workflow.process import EnvironmentPolicy, executable_identity, run
 from agent_workflow.util import atomic_write_json, sha256_file, utc_now, validate_id
 from agent_workflow.worktrees import create as create_worktree
 from .auth import require_authentication
@@ -85,6 +85,45 @@ TOOLCHAIN_DISTRIBUTIONS = (
     "specgen-agent-workflow-contracts",
     "typesafe-sdk",
 )
+
+RUNTIME_DETECTED_EXECUTOR_VERSION = "runtime-detected"
+
+
+def _executor_cli_version(executor: Mapping[str, Any]) -> str | None:
+    """Return the version the executor CLI reports, if it can be probed."""
+    argv = executor.get("argv_template")
+    if not isinstance(argv, (list, tuple)) or not argv:
+        return None
+    try:
+        identity = executable_identity([str(argv[0])], probe_version=True)
+    except (OSError, WorkflowError):
+        return None
+    version = identity.version
+    if not isinstance(version, str):
+        return None
+    return version.strip() or None
+
+
+def _resolve_executor_version(executor: Mapping[str, Any]) -> dict[str, Any]:
+    """Return executor configuration with a CLI-reported version when available.
+
+    ``runtime-detected`` is a placeholder, not a version. Preserve the
+    configured value and record how the effective value was obtained so a
+    reproducibility record can distinguish a pinned version from a probe.
+    """
+    value = dict(executor)
+    configured = value.get("executor_version")
+    value["executor_version_configured"] = configured
+    if configured == RUNTIME_DETECTED_EXECUTOR_VERSION:
+        observed = _executor_cli_version(value)
+        if observed:
+            value["executor_version"] = observed
+            value["executor_version_source"] = "cli"
+        else:
+            value["executor_version_source"] = "runtime-detected"
+    else:
+        value["executor_version_source"] = "configured"
+    return value
 
 
 def _git_source_identity(root: Path) -> dict[str, Any]:
@@ -222,6 +261,8 @@ def _environment_identity(executor: dict[str, Any], codebase_memory_mode: str) -
             "provider": executor["provider"],
             "executor": executor["executor"],
             "executor_version": executor["executor_version"],
+            "executor_version_configured": executor.get("executor_version_configured"),
+            "executor_version_source": executor.get("executor_version_source"),
             "model": executor["model"],
             "effort": executor.get("effort"),
             "sandbox": executor["sandbox"],
@@ -313,7 +354,7 @@ def create_run_plan(
     spec_path = spec_path.expanduser().resolve()
     executor_path = executor_path.expanduser().resolve()
     base_spec = validate_spec(spec_path)
-    executor = validate_executor_config(executor_path)
+    executor = _resolve_executor_version(validate_executor_config(executor_path))
     if codebase_memory_mode not in {"none", "mcp", "cli"}:
         raise WorkflowError("benchmark codebase-memory mode must be none, mcp, or cli")
     policy = (

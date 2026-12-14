@@ -34,6 +34,7 @@ from typing import Any
 
 from .events import EVENT_SCHEMA, validate_event
 from .experiment import UNAVAILABLE, MeasurementContractError, canonical_json
+from .provenance import executed_sources
 
 MEASUREMENT_DIRECTORY = "measurement"
 EVENT_LOG_NAME = "events.jsonl"
@@ -255,6 +256,16 @@ def collect_reproducibility(
         if isinstance(revision, str) and revision:
             source_commits[str(name)] = revision
 
+    # Distribution metadata can disagree with the code Python actually
+    # imported (editable installs, PYTHONPATH overrides, checkout swaps). Keep
+    # the package-level entries above for compatibility and add the executed
+    # identity explicitly rather than overwriting them.
+    executed = executed_sources()
+    for name, identity in sorted(executed.items()):
+        revision = identity.get("revision")
+        if isinstance(revision, str) and revision:
+            source_commits[f"{name}:executed"] = revision
+
     seeds: list[dict[str, Any]] = []
     execution_order: list[dict[str, Any]] = []
     arm_prompts: dict[str, Any] = {}
@@ -305,6 +316,20 @@ def collect_reproducibility(
 
     authentication = executor.get("authentication")
     billing = executor.get("billing")
+    model_provider = {
+        "provider": executor.get("provider"),
+        "executor": executor.get("executor"),
+        "executor_version": executor.get("executor_version"),
+        "model": executor.get("model"),
+        "effort": executor.get("effort"),
+        "authentication_mode": (
+            authentication.get("mode") if isinstance(authentication, Mapping) else None
+        ),
+        "billing_mode": billing.get("mode") if isinstance(billing, Mapping) else None,
+    }
+    for key in ("executor_version_configured", "executor_version_source"):
+        if executor.get(key) is not None:
+            model_provider[key] = executor.get(key)
     return {
         "schema": REPRODUCIBILITY_SCHEMA,
         "run_id": plan.get("run_id"),
@@ -315,17 +340,8 @@ def collect_reproducibility(
         "plan_sha256": plan_sha256,
         "source_commits": source_commits,
         "tool_versions": tool_versions,
-        "model_provider": {
-            "provider": executor.get("provider"),
-            "executor": executor.get("executor"),
-            "executor_version": executor.get("executor_version"),
-            "model": executor.get("model"),
-            "effort": executor.get("effort"),
-            "authentication_mode": (
-                authentication.get("mode") if isinstance(authentication, Mapping) else None
-            ),
-            "billing_mode": billing.get("mode") if isinstance(billing, Mapping) else None,
-        },
+        "executed_sources": executed,
+        "model_provider": model_provider,
         "prompts_digest": _sha256_text(
             canonical_json(
                 {
