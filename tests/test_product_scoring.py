@@ -214,3 +214,75 @@ def test_product_score_v2_scores_explainability_styling_and_debug(tmp_path: Path
     assert score["score"] == 100
     debug = next(x for x in score["dimensions"] if x["id"] == "debug_observability")
     assert debug["earned_points"] == 10
+
+
+def test_product_score_clean_runtime_prefers_blocking_error_count(tmp_path: Path) -> None:
+    worktree = tmp_path / "worktree"
+    stage = tmp_path / "stage"
+    (worktree / "data").mkdir(parents=True)
+    (stage / "visual").mkdir(parents=True)
+    (worktree / "data" / "backlog.json").write_text(
+        json.dumps([{"id": str(i)} for i in range(6)]),
+        encoding="utf-8",
+    )
+    checks = [
+        "ui.labels-landmark",
+        "ui.search-filter-sort",
+        "ui.keyboard-detail",
+        "ui.visible-focus",
+        "ui.responsive",
+        "ui.download",
+        "ui.empty-invalid",
+    ]
+
+    def write_assessment(blocking_error_count: int | None) -> None:
+        live = {
+            "item_count": 6,
+            # A favicon 404 remains in the raw console count as benign noise.
+            "console_error_count": 1,
+            "navigation_error_count": 0,
+        }
+        if blocking_error_count is not None:
+            live["blocking_error_count"] = blocking_error_count
+        (stage / "visual" / "assessment.json").write_text(
+            json.dumps({
+                "observations": {
+                    "live": live,
+                    "download": {"rows": 6, "json_download": True},
+                    "empty_invalid": {"empty_ok": True, "invalid_ok": True},
+                },
+                "checks": [{"id": item, "passed": True} for item in checks],
+            }),
+            encoding="utf-8",
+        )
+
+    contract_path = tmp_path / "contract.json"
+    contract = _contract(contract_path)
+
+    def clean_runtime_points() -> float:
+        score = score_end_to_end_product(
+            worktree=worktree,
+            stage=stage,
+            machine_components=_machine_components(),
+            contract=contract,
+            contract_path=contract_path,
+        )
+        presentation = next(
+            item for item in score["dimensions"]
+            if item["id"] == "presentation_accessibility"
+        )
+        clean = next(
+            item for item in presentation["checks"]
+            if item["id"] == "product.presentation.clean-runtime"
+        )
+        return clean["earned_points"]
+
+    # Newer assessments separate the benign favicon 404 from blocking errors.
+    write_assessment(blocking_error_count=0)
+    assert clean_runtime_points() == 1
+    write_assessment(blocking_error_count=1)
+    assert clean_runtime_points() == 0
+    # Older assessments have no blocking count, so the raw console count is
+    # the conservative fallback.
+    write_assessment(blocking_error_count=None)
+    assert clean_runtime_points() == 0

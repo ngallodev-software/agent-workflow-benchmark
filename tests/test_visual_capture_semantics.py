@@ -3,22 +3,33 @@ from __future__ import annotations
 import runpy
 from pathlib import Path
 
+import pytest
 
-CAPTURE = (
+
+BENCHMARKS = (
     Path(__file__).resolve().parents[1]
     / "src"
     / "agent_workflow_benchmark"
     / "assets"
     / "benchmarks"
+)
+CAPTURES = (
+    BENCHMARKS
     / "_shared"
     / "priority-picker-v2-fast"
     / "evaluation"
-    / "capture_visual.py"
+    / "capture_visual.py",
+    BENCHMARKS / "priority-picker-v3" / "evaluation" / "capture_visual.py",
 )
+CAPTURE = CAPTURES[0]
+
+
+def _namespace(path: Path) -> dict:
+    return runpy.run_path(str(path))
 
 
 def test_solution_check_converts_ui_exception_to_failed_check() -> None:
-    namespace = runpy.run_path(str(CAPTURE))
+    namespace = _namespace(CAPTURE)
     solution_check = namespace["solution_check"]
 
     def fail():
@@ -49,14 +60,16 @@ def test_visual_harness_records_structured_product_scoring_observations() -> Non
     assert '"observations": observations' in text
     assert '"item_count": item_count' in text
     assert '"console_error_count": len(console_errors)' in text
+    assert '"blocking_error_count": live_errors["blocking_error_count"]' in text
+    assert '"benign_errors": live_errors["benign_errors"]' in text
     assert '"json_download"' in text
     assert '"empty_ok": empty_ok' in text
     assert '"invalid_ok": invalid_ok' in text
 
 
-def test_page_error_detail_includes_first_javascript_stack_frame() -> None:
-    namespace = runpy.run_path(str(CAPTURE))
-    page_error_detail = namespace["page_error_detail"]
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_page_error_detail_includes_first_javascript_stack_frame(capture: Path) -> None:
+    page_error_detail = _namespace(capture)["page_error_detail"]
 
     class FakePageError(Exception):
         stack = (
@@ -71,9 +84,9 @@ def test_page_error_detail_includes_first_javascript_stack_frame() -> None:
     assert "app.js:34:20" in detail
 
 
-def test_empty_state_credit_requires_initial_render() -> None:
-    namespace = runpy.run_path(str(CAPTURE))
-    empty_state_credited = namespace["empty_state_credited"]
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_empty_state_credit_requires_initial_render(capture: Path) -> None:
+    empty_state_credited = _namespace(capture)["empty_state_credited"]
 
     # A crashed script renders nothing and may show an "empty backlog" message.
     assert empty_state_credited(0, 0, "your backlog is empty") is False
@@ -81,7 +94,68 @@ def test_empty_state_credit_requires_initial_render() -> None:
     assert empty_state_credited(6, 1, "no matching items") is False
 
 
-def test_visual_harness_reports_uncaught_page_errors_as_a_check() -> None:
-    text = CAPTURE.read_text(encoding="utf-8")
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_visual_harness_reports_uncaught_page_errors_as_a_check(capture: Path) -> None:
+    text = capture.read_text(encoding="utf-8")
     assert '"ui.script-errors"' in text
     assert "page_errors" in text
+    assert "initial_item_count" in text
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_favicon_404_is_classified_as_benign(capture: Path) -> None:
+    classify = _namespace(capture)["classify_console_error"]
+    entry = {
+        "text": "console:error:Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "url": "http://127.0.0.1:8000/favicon.ico",
+    }
+    assert classify(entry, {entry["url"]: 404}) == "benign-resource-404"
+    # The status may also arrive only inside the console text.
+    assert classify(entry, {}) == "benign-resource-404"
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_missing_application_resource_is_not_benign(capture: Path) -> None:
+    classify = _namespace(capture)["classify_console_error"]
+    entry = {
+        "text": "console:error:Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "url": "http://127.0.0.1:8000/app.js",
+    }
+    assert classify(entry, {entry["url"]: 404}) == "resource-404"
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_non_resource_console_error_stays_blocking(capture: Path) -> None:
+    classify = _namespace(capture)["classify_console_error"]
+    entry = {
+        "text": "console:error:Uncaught TypeError: boom",
+        "url": "http://127.0.0.1:8000/app.js",
+    }
+    assert classify(entry, {}) == "console-error"
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_live_error_summary_keeps_benign_noise_out_of_the_gate(capture: Path) -> None:
+    summarize = _namespace(capture)["summarize_live_errors"]
+    favicon = {
+        "text": "console:error:Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "url": "http://127.0.0.1:8000/favicon.ico",
+    }
+    summary = summarize(
+        console_errors=[favicon],
+        page_errors=[],
+        navigation_errors=[],
+        response_statuses={favicon["url"]: 404},
+    )
+    assert summary["blocking_error_count"] == 0
+    assert summary["benign_errors"] == [favicon["text"]]
+    assert summary["console_errors"] == [favicon["text"]]
+
+    real = summarize(
+        console_errors=[favicon],
+        page_errors=["pageerror:Cannot read properties of null"],
+        navigation_errors=[],
+        response_statuses={favicon["url"]: 404},
+    )
+    assert real["blocking_error_count"] == 1
+    assert real["page_errors"] == ["pageerror:Cannot read properties of null"]

@@ -97,8 +97,14 @@ def score_end_to_end_product(
     live = observations.get("live") if isinstance(observations.get("live"), Mapping) else {}
     item_count = live.get("item_count")
     rendered = isinstance(item_count, int) and item_count == expected_items
+    # Newer assessments separate benign browser noise (for example a missing
+    # favicon) from blocking errors.  Older assessments only have the raw
+    # console count, which remains the conservative fallback.
+    blocking_errors = live.get("blocking_error_count")
+    if blocking_errors is None:
+        blocking_errors = live.get("console_error_count", 0)
     runtime_clean = (
-        int(live.get("console_error_count", 0) or 0) == 0
+        int(blocking_errors or 0) == 0
         and int(live.get("navigation_error_count", 0) or 0) == 0
     )
 

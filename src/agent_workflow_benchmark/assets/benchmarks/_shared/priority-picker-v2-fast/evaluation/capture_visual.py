@@ -6,6 +6,9 @@ import json
 import shutil
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlparse
+
+FAVICON_PATHS = {"/favicon.ico"}
 
 
 def browser_path(lock: dict[str, Any]) -> str:
@@ -21,6 +24,71 @@ def browser_path(lock: dict[str, Any]) -> str:
 
 def check(id_: str, passed: bool, detail: str) -> dict[str, Any]:
     return {"id": id_, "passed": bool(passed), "detail": detail}
+
+
+def classify_console_error(
+    entry: dict[str, Any],
+    response_statuses: dict[str, int] | None = None,
+) -> str:
+    """Classify one captured console error for the live-app check.
+
+    ``benign-resource-404`` is the browser's automatic favicon request when the
+    application serves no icon: it is browser noise, not page behavior.  Every
+    other failed resource request is a blocking ``resource-404`` because it may
+    be a missing script, stylesheet, or data file.  ``console-error`` covers
+    everything else, and JavaScript exceptions are captured separately as page
+    errors and are always blocking.
+    """
+    text = str(entry.get("text", ""))
+    url = str(entry.get("url", ""))
+    status = (response_statuses or {}).get(url)
+    missing_resource = "Failed to load resource" in text and (
+        status == 404 or "status of 404" in text
+    )
+    if not missing_resource:
+        return "console-error"
+    if urlparse(url).path in FAVICON_PATHS:
+        return "benign-resource-404"
+    return "resource-404"
+
+
+def summarize_live_errors(
+    *,
+    console_errors: list[dict[str, Any]],
+    page_errors: list[str],
+    navigation_errors: list[str],
+    response_statuses: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Return distinguishable live-page error categories.
+
+    Only ``blocking_error_count`` gates ``ui.live-app``.  Benign browser noise
+    remains visible in the observations instead of being silently dropped.
+    """
+    classified = [
+        {**entry, "classification": classify_console_error(entry, response_statuses)}
+        for entry in console_errors
+    ]
+    benign = [
+        entry for entry in classified
+        if entry["classification"] == "benign-resource-404"
+    ]
+    blocking_console = [
+        entry for entry in classified
+        if entry["classification"] != "benign-resource-404"
+    ]
+    return {
+        "console_errors": [str(entry.get("text", "")) for entry in console_errors],
+        "page_errors": list(page_errors),
+        "navigation_errors": list(navigation_errors),
+        "benign_errors": [str(entry.get("text", "")) for entry in benign],
+        "blocking_console_errors": [
+            str(entry.get("text", "")) for entry in blocking_console
+        ],
+        "classified_console_errors": classified,
+        "blocking_error_count": (
+            len(blocking_console) + len(page_errors) + len(navigation_errors)
+        ),
+    }
 
 
 def solution_check(
@@ -115,9 +183,10 @@ def main() -> int:
         executable = browser_path(lock)
         screenshots: list[dict[str, Any]] = []
         checks: list[dict[str, Any]] = []
-        console_errors: list[str] = []
+        console_errors: list[dict[str, Any]] = []
         page_errors: list[str] = []
         navigation_errors: list[str] = []
+        response_failures: dict[str, int] = {}
         observations: dict[str, Any] = {
             "live": {},
             "download": {"rows": None, "json_download": False, "filename": None},
@@ -147,9 +216,7 @@ def main() -> int:
             overflow_results: list[bool] = []
 
             def record_page_error(error: object) -> None:
-                detail = page_error_detail(error)
-                page_errors.append(detail)
-                console_errors.append(detail)
+                page_errors.append(page_error_detail(error))
 
             for viewport in lock["viewports"]:
                 context = browser.new_context(
@@ -163,9 +230,20 @@ def main() -> int:
                 )
                 page = context.new_page()
                 page.on(
+                    "response",
+                    lambda response: response_failures.setdefault(
+                        response.url, response.status
+                    )
+                    if response.status >= 400
+                    else None,
+                )
+                page.on(
                     "console",
                     lambda message: console_errors.append(
-                        f"console:{message.type}:{message.text}"
+                        {
+                            "text": f"console:{message.type}:{message.text}",
+                            "url": str((message.location or {}).get("url", "")),
+                        }
                     )
                     if message.type == "error"
                     else None,
@@ -223,25 +301,47 @@ def main() -> int:
             def live_app() -> tuple[bool, str]:
                 app_count = page.locator('[data-testid="priority-app"]').count()
                 item_count = page.locator('[data-testid="priority-item"]').count()
+                live_errors = summarize_live_errors(
+                    console_errors=console_errors,
+                    page_errors=page_errors,
+                    navigation_errors=navigation_errors,
+                    response_statuses=response_failures,
+                )
                 observations["live"] = {
                     "app_count": app_count,
                     "item_count": item_count,
+                    "runtime_match": runtime_match,
                     "console_error_count": len(console_errors),
+                    "page_error_count": len(page_errors),
                     "navigation_error_count": len(navigation_errors),
+                    "benign_error_count": len(live_errors["benign_errors"]),
+                    "blocking_error_count": live_errors["blocking_error_count"],
+                    "console_errors": live_errors["console_errors"],
+                    "page_errors": live_errors["page_errors"],
+                    "navigation_errors": live_errors["navigation_errors"],
+                    "benign_errors": live_errors["benign_errors"],
+                    "resource_errors": [
+                        {"url": url, "status": status}
+                        for url, status in sorted(response_failures.items())
+                    ],
                 }
                 passed = (
                     runtime_match
                     and app_count == 1
                     and item_count > 0
-                    and not console_errors
-                    and not navigation_errors
+                    and live_errors["blocking_error_count"] == 0
                 )
                 return (
                     passed,
                     "live URL loaded; "
                     f"playwright={actual_playwright}; browser={actual_browser}; "
                     f"app_count={app_count}; item_count={item_count}; "
-                    f"errors={console_errors}; navigation_errors={navigation_errors}",
+                    f"blocking_errors={live_errors['blocking_error_count']}; "
+                    f"benign_errors={live_errors['benign_errors']}; "
+                    f"page_errors={live_errors['page_errors']}; "
+                    f"console_errors={live_errors['console_errors']}; "
+                    f"resource_errors={observations['live']['resource_errors']}; "
+                    f"navigation_errors={navigation_errors}",
                 )
 
             checks.append(solution_check("ui.live-app", live_app))

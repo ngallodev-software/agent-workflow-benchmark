@@ -6,6 +6,9 @@ import json
 import shutil
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlparse
+
+FAVICON_PATHS = {"/favicon.ico"}
 
 
 def browser_path(lock: dict[str, Any]) -> str:
@@ -21,6 +24,100 @@ def browser_path(lock: dict[str, Any]) -> str:
 
 def check(id_: str, passed: bool, detail: str) -> dict[str, Any]:
     return {"id": id_, "passed": bool(passed), "detail": detail}
+
+
+def classify_console_error(
+    entry: dict[str, Any],
+    response_statuses: dict[str, int] | None = None,
+) -> str:
+    """Classify one captured console error for the live-app check.
+
+    ``benign-resource-404`` is the browser's automatic favicon request when the
+    application serves no icon: it is browser noise, not page behavior.  Every
+    other failed resource request is a blocking ``resource-404`` because it may
+    be a missing script, stylesheet, or data file.  ``console-error`` covers
+    everything else, and JavaScript exceptions are captured separately as page
+    errors and are always blocking.
+    """
+    text = str(entry.get("text", ""))
+    url = str(entry.get("url", ""))
+    status = (response_statuses or {}).get(url)
+    missing_resource = "Failed to load resource" in text and (
+        status == 404 or "status of 404" in text
+    )
+    if not missing_resource:
+        return "console-error"
+    if urlparse(url).path in FAVICON_PATHS:
+        return "benign-resource-404"
+    return "resource-404"
+
+
+def summarize_live_errors(
+    *,
+    console_errors: list[dict[str, Any]],
+    page_errors: list[str],
+    navigation_errors: list[str],
+    response_statuses: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Return distinguishable live-page error categories.
+
+    Only ``blocking_error_count`` gates ``ui.live-app``.  Benign browser noise
+    remains visible in the observations instead of being silently dropped.
+    """
+    classified = [
+        {**entry, "classification": classify_console_error(entry, response_statuses)}
+        for entry in console_errors
+    ]
+    benign = [
+        entry for entry in classified
+        if entry["classification"] == "benign-resource-404"
+    ]
+    blocking_console = [
+        entry for entry in classified
+        if entry["classification"] != "benign-resource-404"
+    ]
+    return {
+        "console_errors": [str(entry.get("text", "")) for entry in console_errors],
+        "page_errors": list(page_errors),
+        "navigation_errors": list(navigation_errors),
+        "benign_errors": [str(entry.get("text", "")) for entry in benign],
+        "blocking_console_errors": [
+            str(entry.get("text", "")) for entry in blocking_console
+        ],
+        "classified_console_errors": classified,
+        "blocking_error_count": (
+            len(blocking_console) + len(page_errors) + len(navigation_errors)
+        ),
+    }
+
+
+def page_error_detail(error: object) -> str:
+    """Describe an uncaught page error with its first JavaScript stack frame."""
+    message = str(error)
+    stack = getattr(error, "stack", "") or ""
+    for line in str(stack).splitlines():
+        frame = line.strip()
+        if frame.startswith("at "):
+            return f"pageerror:{message} at {frame[3:]}"
+    return f"pageerror:{message}"
+
+
+def empty_state_credited(
+    initial_item_count: int,
+    visible_item_count: int,
+    text: str,
+) -> bool:
+    """Credit a no-match empty state only when the app rendered data first.
+
+    A page whose script crashed before rendering can display an "empty backlog"
+    message that is indistinguishable from a legitimate empty result. Requiring
+    an initial render keeps a crash from earning empty-state credit.
+    """
+    return (
+        initial_item_count > 0
+        and visible_item_count == 0
+        and any(term in text for term in ("no ", "empty", "match"))
+    )
 
 
 def solution_check(
@@ -86,8 +183,10 @@ def main() -> int:
         executable = browser_path(lock)
         screenshots: list[dict[str, Any]] = []
         checks: list[dict[str, Any]] = []
-        console_errors: list[str] = []
+        console_errors: list[dict[str, Any]] = []
+        page_errors: list[str] = []
         navigation_errors: list[str] = []
+        response_failures: dict[str, int] = {}
         observations: dict[str, Any] = {
             "live": {},
             "download": {"rows": None, "json_download": False, "filename": None},
@@ -120,6 +219,10 @@ def main() -> int:
 
             desktop_page = None
             overflow_results: list[bool] = []
+
+            def record_page_error(error: object) -> None:
+                page_errors.append(page_error_detail(error))
+
             for viewport in lock["viewports"]:
                 context = browser.new_context(
                     viewport={"width": viewport["width"], "height": viewport["height"]},
@@ -132,16 +235,27 @@ def main() -> int:
                 )
                 page = context.new_page()
                 page.on(
+                    "response",
+                    lambda response: response_failures.setdefault(
+                        response.url, response.status
+                    )
+                    if response.status >= 400
+                    else None,
+                )
+                page.on(
                     "console",
                     lambda message: console_errors.append(
-                        f"console:{message.type}:{message.text}"
+                        {
+                            "text": f"console:{message.type}:{message.text}",
+                            "url": str((message.location or {}).get("url", "")),
+                        }
                     )
                     if message.type == "error"
                     else None,
                 )
                 page.on(
                     "pageerror",
-                    lambda error: console_errors.append(f"pageerror:{error}"),
+                    record_page_error,
                 )
                 try:
                     page.goto(args.url, wait_until="domcontentloaded", timeout=15000)
@@ -192,25 +306,47 @@ def main() -> int:
             def live_app() -> tuple[bool, str]:
                 app_count = page.locator('[data-testid="priority-app"]').count()
                 item_count = page.locator('[data-testid="priority-item"]').count()
+                live_errors = summarize_live_errors(
+                    console_errors=console_errors,
+                    page_errors=page_errors,
+                    navigation_errors=navigation_errors,
+                    response_statuses=response_failures,
+                )
                 observations["live"] = {
                     "app_count": app_count,
                     "item_count": item_count,
+                    "runtime_match": runtime_match,
                     "console_error_count": len(console_errors),
+                    "page_error_count": len(page_errors),
                     "navigation_error_count": len(navigation_errors),
+                    "benign_error_count": len(live_errors["benign_errors"]),
+                    "blocking_error_count": live_errors["blocking_error_count"],
+                    "console_errors": live_errors["console_errors"],
+                    "page_errors": live_errors["page_errors"],
+                    "navigation_errors": live_errors["navigation_errors"],
+                    "benign_errors": live_errors["benign_errors"],
+                    "resource_errors": [
+                        {"url": url, "status": status}
+                        for url, status in sorted(response_failures.items())
+                    ],
                 }
                 passed = (
                     runtime_match
                     and app_count == 1
                     and item_count > 0
-                    and not console_errors
-                    and not navigation_errors
+                    and live_errors["blocking_error_count"] == 0
                 )
                 return (
                     passed,
                     "live URL loaded; "
                     f"playwright={actual_playwright}; browser={actual_browser}; "
                     f"app_count={app_count}; item_count={item_count}; "
-                    f"errors={console_errors}; navigation_errors={navigation_errors}",
+                    f"blocking_errors={live_errors['blocking_error_count']}; "
+                    f"benign_errors={live_errors['benign_errors']}; "
+                    f"page_errors={live_errors['page_errors']}; "
+                    f"console_errors={live_errors['console_errors']}; "
+                    f"resource_errors={observations['live']['resource_errors']}; "
+                    f"navigation_errors={navigation_errors}",
                 )
 
             checks.append(solution_check("ui.live-app", live_app))
@@ -238,6 +374,7 @@ def main() -> int:
             def search_filter_sort() -> tuple[bool, str]:
                 items = page.locator('[data-testid="priority-item"]')
                 initial_count = items.count()
+                observations["live"]["initial_item_count"] = initial_count
                 page.locator('[data-testid="search-input"]').fill("checkout")
                 page.wait_for_timeout(50)
                 search_ids = items.evaluate_all(
@@ -370,12 +507,13 @@ def main() -> int:
                 empty_text = (
                     page.locator('[data-testid="priority-list"]').inner_text().lower()
                 )
-                empty_ok = (
-                    page.locator('[data-testid="priority-item"]').count() == 0
-                    and any(
-                        term in empty_text
-                        for term in ("no ", "empty", "match")
-                    )
+                initial_count = int(
+                    observations["live"].get("initial_item_count", 0) or 0
+                )
+                empty_ok = empty_state_credited(
+                    initial_count,
+                    page.locator('[data-testid="priority-item"]').count(),
+                    empty_text,
                 )
 
                 invalid_context = browser.new_context(
@@ -413,10 +551,18 @@ def main() -> int:
                 }
                 return (
                     empty_ok and invalid_ok,
+                    f"initial_items={initial_count}; "
                     f"empty_text={empty_text[:200]!r}; invalid_state={invalid_ok}",
                 )
 
             checks.append(solution_check("ui.empty-invalid", empty_invalid))
+            checks.append(
+                check(
+                    "ui.script-errors",
+                    not page_errors,
+                    "page_errors=" + repr(list(dict.fromkeys(page_errors))),
+                )
+            )
 
             # Restore the populated default state before BM5 product/styling checks.
             page.locator('[data-testid="search-input"]').fill("")
