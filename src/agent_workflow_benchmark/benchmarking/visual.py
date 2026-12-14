@@ -10,7 +10,7 @@ from agent_workflow.util import atomic_write_json, sha256_file, utc_now
 from .common import child, file_inventory, format_argv, read_object
 from .contracts import BENCHMARK_VISUAL_EVIDENCE_SCHEMA, validate_spec, validate_value
 from .events import append_event
-from .pairing import selected_arms
+from .pairing import pair_state_path, selected_arms
 from .runtime import attest_runtime
 from .live_review import live_url_for
 
@@ -171,8 +171,7 @@ def capture_run(plan_path: Path) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     append_event(run_dir, event_type="visual_capture_started", run_id=str(plan["run_id"]))
     for pair in plan["pairs"]:
-        pair_state_path = run_dir / "pair-state" / str(pair["case_id"]) / f"r{int(pair['repetition']):02d}" / "pair.json"
-        pair_state = read_object(pair_state_path)
+        pair_state = read_object(pair_state_path(run_dir, pair))
         arms = selected_arms(pair, pair_state)
         for arm_name in ("control_raw", "workflow_full"):
             arm = arms[arm_name]

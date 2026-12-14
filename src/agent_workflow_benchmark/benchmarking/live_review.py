@@ -24,7 +24,7 @@ from agent_workflow.util import atomic_write_json, utc_now
 from .common import format_argv, read_object
 from .contracts import validate_spec
 from .events import append_event
-from .pairing import selected_arms
+from .pairing import pair_state_path, selected_arms
 
 
 DEFAULT_HOST = "0.0.0.0"
@@ -369,14 +369,9 @@ def start_live_review(plan_path: Path) -> dict[str, Any]:
     persist()
     try:
         for pair in plan["pairs"]:
-            pair_state_path = (
-                Path(plan["coordinator"]["run_dir"])
-                / "pair-state"
-                / str(pair["case_id"])
-                / f"r{int(pair['repetition']):02d}"
-                / "pair.json"
+            pair_state = read_object(
+                pair_state_path(Path(plan["coordinator"]["run_dir"]), pair)
             )
-            pair_state = read_object(pair_state_path)
             arms = selected_arms(pair, pair_state)
             for arm_name in ("control_raw", "workflow_full"):
                 arm = {**arms[arm_name], "attempt": pair_state["selected_attempt"]}
