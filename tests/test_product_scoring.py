@@ -216,7 +216,7 @@ def test_product_score_v2_scores_explainability_styling_and_debug(tmp_path: Path
     assert debug["earned_points"] == 10
 
 
-def test_product_score_clean_runtime_prefers_blocking_error_count(tmp_path: Path) -> None:
+def test_product_score_clean_runtime_prefers_blocking_error_count_over_console_noise(tmp_path: Path) -> None:
     worktree = tmp_path / "worktree"
     stage = tmp_path / "stage"
     (worktree / "data").mkdir(parents=True)
