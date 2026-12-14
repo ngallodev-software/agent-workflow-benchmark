@@ -40,6 +40,35 @@ def solution_check(
         return check(id_, False, f"solution check failed: {type(exc).__name__}: {exc}")
 
 
+def page_error_detail(error: object) -> str:
+    """Describe an uncaught page error with its first JavaScript stack frame."""
+    message = str(error)
+    stack = getattr(error, "stack", "") or ""
+    for line in str(stack).splitlines():
+        frame = line.strip()
+        if frame.startswith("at "):
+            return f"pageerror:{message} at {frame[3:]}"
+    return f"pageerror:{message}"
+
+
+def empty_state_credited(
+    initial_item_count: int,
+    visible_item_count: int,
+    text: str,
+) -> bool:
+    """Credit a no-match empty state only when the app rendered data first.
+
+    A page whose script crashed before rendering can display an "empty backlog"
+    message that is indistinguishable from a legitimate empty result. Requiring
+    an initial render keeps a crash from earning empty-state credit.
+    """
+    return (
+        initial_item_count > 0
+        and visible_item_count == 0
+        and any(term in text for term in ("no ", "empty", "match"))
+    )
+
+
 def write_failure(
     output: Path,
     lock: dict[str, Any],
@@ -87,6 +116,7 @@ def main() -> int:
         screenshots: list[dict[str, Any]] = []
         checks: list[dict[str, Any]] = []
         console_errors: list[str] = []
+        page_errors: list[str] = []
         navigation_errors: list[str] = []
         observations: dict[str, Any] = {
             "live": {},
@@ -115,6 +145,12 @@ def main() -> int:
 
             desktop_page = None
             overflow_results: list[bool] = []
+
+            def record_page_error(error: object) -> None:
+                detail = page_error_detail(error)
+                page_errors.append(detail)
+                console_errors.append(detail)
+
             for viewport in lock["viewports"]:
                 context = browser.new_context(
                     viewport={"width": viewport["width"], "height": viewport["height"]},
@@ -136,7 +172,7 @@ def main() -> int:
                 )
                 page.on(
                     "pageerror",
-                    lambda error: console_errors.append(f"pageerror:{error}"),
+                    record_page_error,
                 )
                 try:
                     page.goto(args.url, wait_until="domcontentloaded", timeout=15000)
@@ -233,6 +269,7 @@ def main() -> int:
             def search_filter_sort() -> tuple[bool, str]:
                 items = page.locator('[data-testid="priority-item"]')
                 initial_count = items.count()
+                observations["live"]["initial_item_count"] = initial_count
                 page.locator('[data-testid="search-input"]').fill("checkout")
                 page.wait_for_timeout(50)
                 search_ids = items.evaluate_all(
@@ -365,12 +402,13 @@ def main() -> int:
                 empty_text = (
                     page.locator('[data-testid="priority-list"]').inner_text().lower()
                 )
-                empty_ok = (
-                    page.locator('[data-testid="priority-item"]').count() == 0
-                    and any(
-                        term in empty_text
-                        for term in ("no ", "empty", "match")
-                    )
+                initial_count = int(
+                    observations["live"].get("initial_item_count", 0) or 0
+                )
+                empty_ok = empty_state_credited(
+                    initial_count,
+                    page.locator('[data-testid="priority-item"]').count(),
+                    empty_text,
                 )
 
                 invalid_context = browser.new_context(
@@ -408,10 +446,18 @@ def main() -> int:
                 }
                 return (
                     empty_ok and invalid_ok,
+                    f"initial_items={initial_count}; "
                     f"empty_text={empty_text[:200]!r}; invalid_state={invalid_ok}",
                 )
 
             checks.append(solution_check("ui.empty-invalid", empty_invalid))
+            checks.append(
+                check(
+                    "ui.script-errors",
+                    not page_errors,
+                    "page_errors=" + repr(list(dict.fromkeys(page_errors))),
+                )
+            )
             browser.close()
 
         assessment = {
