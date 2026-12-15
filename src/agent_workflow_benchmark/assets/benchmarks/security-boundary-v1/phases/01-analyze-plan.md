@@ -1,0 +1,1 @@
+Inspect the starter repository and public tests. Produce `BENCHMARK_PLAN.md` containing a concise requirements map, intended file changes, verification commands, security boundary cases (parent traversal, absolute paths, backslash paths, symlinked parents, symlinked destinations, atomic preflight), risks, and explicit non-targets. Do not implement the fix in this phase.
