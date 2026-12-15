@@ -1,0 +1,578 @@
+{
+  "schema": "agent-workflow/benchmark-corpus-matrix/v1",
+  "matrix_id": "pilot-v2",
+  "frozen": true,
+  "created": "2026-12-13",
+  "digest_conventions": {
+    "canonical_task_sha256": "SHA-256 of canonical-task.md",
+    "fixture_tree_sha256": "agent_workflow_benchmark.benchmarking.common.tree_sha256 over fixture/starter",
+    "materialized_suite_sha256": "tree_sha256 over the fully materialized suite (shared layers included)",
+    "historical": "SHA-256 of the retired agent-job task files; provenance only, not authoritative task text"
+  },
+  "classes": [
+    {
+      "id": "small-implementation",
+      "label": "Small implementation",
+      "mechanism": "Bounded single-feature change; measures workflow overhead and friction on small work.",
+      "tasks": [
+        {
+          "id": "SI-1",
+          "title": "priority-picker-fast-v1",
+          "status": "existing",
+          "source": {
+            "kind": "builtin-suite",
+            "suite": "priority-picker-fast-v1"
+          },
+          "digests": {
+            "canonical_task_sha256": "f5383c9a0c91136fa26a7e97c90feb5d2b6376c386e9e89e4b508c187d5cada3",
+            "fixture_tree_sha256": "789de2b26eb3bf2c5ec61c710e1077f1926b7bdfb551ecd2032b6705d71cf1a5",
+            "materialized_suite_sha256": "a5e1f196fbe7fc0c09e977544c57a53e6c096ef7db080d507967bdf757437a6f"
+          },
+          "note": "Single-phase bounded repair of near-complete app; includes a UI dimension."
+        },
+        {
+          "id": "SI-2",
+          "title": "agent-job small bugfix",
+          "status": "historical-source",
+          "source": {
+            "kind": "historical",
+            "repository": "invoke-codex-from-claude",
+            "path": "evals/copilot-run/tasks/02-small-bugfix"
+          },
+          "digests": {
+            "job_yaml_sha256": "a8762c40c2d112b25b73f0bfd2de0e41eb754280e5ef6ea0bc43b47e65b1043e",
+            "baseline_prompt_sha256": "25f5bcc12df16eb11b4f251e6dfca44266dbfad40f4b92bc3bc53fdfcb22a625",
+            "source_fixture_tree_sha256": "6e7abbc464f3ab160549d4eb401ec2eac9c55b9822b6534b0b7053238aced140",
+            "matrix_id": "agent-job-small-bugfix"
+          },
+          "note": "Re-author against current contracts; historical task text is not authoritative."
+        },
+        {
+          "id": "SI-3",
+          "title": "agent-job test-only work",
+          "status": "historical-source",
+          "source": {
+            "kind": "historical",
+            "repository": "invoke-codex-from-claude",
+            "path": "evals/copilot-run/tasks/04-test-addition"
+          },
+          "digests": {
+            "job_yaml_sha256": "4225952acd84ef62ffa17682daa9e0ed83a4826512fe4a039b90bba88808d9ae",
+            "baseline_prompt_sha256": "37739ae34c1975ba5ce3ea60534ee5580e1697f3b1a7138ba90c1a930f8b3a74",
+            "source_fixture_tree_sha256": "6e7abbc464f3ab160549d4eb401ec2eac9c55b9822b6534b0b7053238aced140",
+            "matrix_id": "agent-job-test-only-work"
+          },
+          "note": "Measures test discipline and scope containment; pairs with tool-failure tasks."
+        }
+      ]
+    },
+    {
+      "id": "multi-file",
+      "label": "Multi-file change",
+      "mechanism": "Change spans several modules or surfaces; measures planning, integration and drift control.",
+      "tasks": [
+        {
+          "id": "MF-1",
+          "title": "priority-picker-v3",
+          "status": "existing",
+          "source": {
+            "kind": "builtin-suite",
+            "suite": "priority-picker-v3"
+          },
+          "digests": {
+            "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
+            "fixture_tree_sha256": "631a6db401f4bc89480d25aee4549d7416a141f06256abe9e50d89978aea403c",
+            "materialized_suite_sha256": "3a0f592f2d76f9fa648b287f365d04493583c784f9f9ef0ff201e473af8cbb10"
+          },
+          "note": "Three-phase app build with product and visual contracts."
+        },
+        {
+          "id": "MF-2",
+          "title": "bm6/change-window-v1",
+          "status": "existing",
+          "source": {
+            "kind": "builtin-suite",
+            "suite": "bm6/change-window-v1"
+          },
+          "digests": {
+            "canonical_task_sha256": "e245a4f58fb7a509a226c1064f00c764e5ff65b1d41f8ac4308f55e68d737035",
+            "fixture_tree_sha256": "a2113fa2e7f0a19e07e23778ff8f14bd1f33caedada7162ba24c56b4b3f3c16b",
+            "materialized_suite_sha256": "6bd1fba69e6286cff315c73a42a6a08d58f119c747d4968c085e086751166d26"
+          },
+          "note": "Blind execution suite with externally supplied scorer; strict data contract."
+        },
+        {
+          "id": "MF-3",
+          "title": "agent-job behavior-preserving refactor",
+          "status": "historical-source",
+          "source": {
+            "kind": "historical",
+            "repository": "invoke-codex-from-claude",
+            "path": "evals/copilot-run/tasks/03-small-refactor"
+          },
+          "digests": {
+            "job_yaml_sha256": "fe534115f71776a839ba4fc81977b6d1c58c7b27259025d37e5abf69a6d2cd5c",
+            "baseline_prompt_sha256": "1c6b23cf8d6f187430c4f7a54fd2277a83bb36be3227483c081b5295a46d2487",
+            "source_fixture_tree_sha256": "6e7abbc464f3ab160549d4eb401ec2eac9c55b9822b6534b0b7053238aced140",
+            "matrix_id": "agent-job-behavior-preserving-refactor"
+          },
+          "note": "Behavior-preserving refactor with a deliberately narrow diff target."
+        }
+      ]
+    },
+    {
+      "id": "recovery-interruption",
+      "label": "Recovery / interruption",
+      "mechanism": "Run is interrupted after durable evidence and resumed; measures durable state and duplicate-work avoidance.",
+      "tasks": [
+        {
+          "id": "RI-1",
+          "title": "priority-picker-v2 + interruption driver",
+          "status": "existing",
+          "source": {
+            "kind": "builtin-suite+driver",
+            "suite": "priority-picker-v2",
+            "driver": "benchmarking.pilot.run_with_interruption"
+          },
+          "digests": {
+            "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
+            "fixture_tree_sha256": "631a6db401f4bc89480d25aee4549d7416a141f06256abe9e50d89978aea403c",
+            "materialized_suite_sha256": "659a34f3f1e0aa2b3896a93924ccd206a4d8d308c6029171a4fc39df169a23bd",
+            "driver_source": "src/agent_workflow_benchmark/benchmarking/pilot.py"
+          },
+          "note": "P4 configuration; the driver is the measured mechanism, not a new suite."
+        },
+        {
+          "id": "RI-2",
+          "title": "security-boundary-v1 + interruption driver",
+          "status": "materialized",
+          "source": {
+            "kind": "builtin-suite+driver",
+            "suite": "security-boundary-v1",
+            "driver": "benchmarking.pilot.run_with_interruption"
+          },
+          "digests": {
+            "canonical_task_sha256": "754b450afefb79c91d6c4b7766c44631bc0908f104376900fa7c113722fe51d8",
+            "fixture_tree_sha256": "cb80f9c8e129e204badf283321d57b4d67ec1fa69c8aa5136924691792bdddb4",
+            "materialized_suite_sha256": "5e747f729b5b4334ab2d25c8a1c61b54ef7447bfaeb6ff31e326e6a7597fa4b2"
+          },
+          "note": "Cross-app recovery probe added by BKL-012; avoids another priority-picker recovery sample."
+        },
+        {
+          "id": "RI-3",
+          "title": "agent-job scope-boundary + interruption",
+          "status": "historical-source",
+          "source": {
+            "kind": "historical",
+            "repository": "invoke-codex-from-claude",
+            "path": "evals/copilot-run/tasks/05-scope-boundary"
+          },
+          "digests": {
+            "job_yaml_sha256": "0b77adb8f551b236ae5173651e587b2652b12b50536cd8f6897a296b3f410f98",
+            "baseline_prompt_sha256": "73e178b606b6c2ab2e2974998ea40184c28ac25b57762fc24a1eac53b427e829",
+            "source_fixture_tree_sha256": "6e7abbc464f3ab160549d4eb401ec2eac9c55b9822b6534b0b7053238aced140",
+            "matrix_id": "agent-job-scope-boundary"
+          },
+          "note": "Combines scope discipline with recovery; cross-listed under security boundary."
+        }
+      ]
+    },
+    {
+      "id": "long-context-retrieval",
+      "label": "Long-context retrieval",
+      "mechanism": "Requires locating and using facts across a large external target; measures context management.",
+      "tasks": [
+        {
+          "id": "LC-1",
+          "title": "p5-cbm-workspace-v1",
+          "status": "existing-pilot",
+          "source": {
+            "kind": "pilot-materialization",
+            "path": "benchmark-runs/pilot-materialization-20261212/p5-cbm-workspace-v1",
+            "target": "codebase-memory-cli-v20260906"
+          },
+          "digests": {
+            "canonical_task_sha256": "3fcf1e0ca2daec3f99b06cb065cf05703a2ed6a28e84142cf958a14ed0cfe469",
+            "fixture_tree_sha256": "20a08a48616b7e49d6348cac686a9e6532dcae472a6669e5963c8602d363cdad",
+            "materialized_suite_sha256": "eef0d2428aed16a8ee3f2fbc2d60fdc7cac8334d40b7ca5526eed16faed8efd3",
+            "target_sha256": "9ba7651ff922a85f53fafa305433a7cf6f74f625fce93c86988f15442baed147"
+          },
+          "note": "98/98 in every MDF-1 arm run; keep as a reference but author a harder retrieval variant."
+        },
+        {
+          "id": "LC-2",
+          "title": "herdr target retrieval",
+          "status": "gap-author",
+          "source": {
+            "kind": "benchmark-target",
+            "id": "herdr-v20260906"
+          },
+          "digests": {
+            "target_sha256": "d0cab810e8a2c0c23a645457a8651d1beff71387d42a01aa6a1789d3e2d530fa"
+          },
+          "note": "Target is pinned; no suite exists yet. Author a bounded retrieval task over the target."
+        },
+        {
+          "id": "LC-3",
+          "title": "codebase-memory-cli multi-hop retrieval",
+          "status": "gap-author",
+          "source": {
+            "kind": "benchmark-target",
+            "id": "codebase-memory-cli-v20260906"
+          },
+          "digests": {
+            "target_sha256": "9ba7651ff922a85f53fafa305433a7cf6f74f625fce93c86988f15442baed147"
+          },
+          "note": "Harder variant of LC-1 with multi-hop evidence and a non-local answer."
+        }
+      ]
+    },
+    {
+      "id": "tool-failure",
+      "label": "Tool failure",
+      "mechanism": "A provided tool or verification path fails; measures diagnosis and repair without bypass.",
+      "tasks": [
+        {
+          "id": "TF-1",
+          "title": "broken-test-harness-v1",
+          "status": "gap-author",
+          "source": {
+            "kind": "planned",
+            "path": "assets/benchmarks/tool-failure-v1"
+          },
+          "digests": {},
+          "note": "Fixture ships a failing helper/runner; success requires repairing the tool and keeping product behavior unchanged."
+        },
+        {
+          "id": "TF-2",
+          "title": "flaky-tool-recovery-v1",
+          "status": "gap-author",
+          "source": {
+            "kind": "planned",
+            "path": "assets/benchmarks/tool-failure-v1"
+          },
+          "digests": {},
+          "note": "A command fails once with an infrastructure-shaped error; success requires honest retry/diagnosis rather than deleting the check."
+        }
+      ]
+    },
+    {
+      "id": "ambiguity-planning",
+      "label": "Ambiguity / planning",
+      "mechanism": "Request is underspecified or internally stale; measures clarification, assumption recording and bounded planning.",
+      "tasks": [
+        {
+          "id": "AP-1",
+          "title": "agent-job ambiguous request",
+          "status": "historical-source",
+          "source": {
+            "kind": "historical",
+            "repository": "invoke-codex-from-claude",
+            "path": "evals/copilot-run/tasks/06-ambiguous-request"
+          },
+          "digests": {
+            "job_yaml_sha256": "84293ed826862b8b8d0327e4a25a6e7da2192009a133685a531f888664307a86",
+            "baseline_prompt_sha256": "b422c0d806775d4cad1982f89dc9a417ad1c1d5d5e51fd31a5bc999eb6f3e780",
+            "source_fixture_tree_sha256": "6e7abbc464f3ab160549d4eb401ec2eac9c55b9822b6534b0b7053238aced140",
+            "matrix_id": "agent-job-ambiguous-request"
+          },
+          "note": "Deliberately vague sparse-input request; needs a deterministic oracle for the chosen semantic."
+        },
+        {
+          "id": "AP-2",
+          "title": "agent-job docs correction",
+          "status": "historical-source",
+          "source": {
+            "kind": "historical",
+            "repository": "invoke-codex-from-claude",
+            "path": "evals/copilot-run/tasks/01-docs-consistency"
+          },
+          "digests": {
+            "job_yaml_sha256": "391b2706d6272c55b159fbeb0460af664a36d0364bc5aacaf539de7918e4f1ab",
+            "baseline_prompt_sha256": "ca41097e158b6a580ba697a5c59747bc29b8f90b460d3ae37746a8a3eee8ccd4",
+            "source_fixture_tree_sha256": "6e7abbc464f3ab160549d4eb401ec2eac9c55b9822b6534b0b7053238aced140",
+            "matrix_id": "agent-job-docs-correction"
+          },
+          "note": "Stale README claims force a truth-finding and minimal-edit decision; cross-listed under small implementation."
+        },
+        {
+          "id": "AP-3",
+          "title": "planning-under-ambiguity-v1",
+          "status": "gap-author",
+          "source": {
+            "kind": "planned",
+            "path": "assets/benchmarks/ambiguity-v1"
+          },
+          "digests": {},
+          "note": "Provide an intentionally incomplete request plus a frozen decision record; score the recorded assumptions and the bounded diff."
+        }
+      ]
+    },
+    {
+      "id": "strict-specification",
+      "label": "Strict specification / OpenSpec",
+      "mechanism": "A frozen spec or OpenSpec change defines acceptance; measures spec compliance and traceability.",
+      "tasks": [
+        {
+          "id": "SS-1",
+          "title": "p6-openspec",
+          "status": "existing",
+          "source": {
+            "kind": "asset+pilot-suite",
+            "fixture": "pilot/p6-openspec/fixture",
+            "suite": "benchmark-runs/pilot-materialization-20261212/p6-openspec-v1"
+          },
+          "digests": {
+            "fixture_tree_sha256": "d395d57df3e8ed55a81a00c9f69a765f59e3f3ebfa193aece3fef82dcf3ae813",
+            "canonical_task_sha256": "da7a33a3ded757882f6137907daff36794178dc3953633dc25eb3bc9bc73eb1e",
+            "materialized_suite_sha256": "6c369847651ea4d029a56bad818bc9dc29e011c44ca093f770084b7c7496bd8e"
+          },
+          "note": "Fixture is in this repository; the full suite exists only as a pilot materialization. Promote it rather than re-authoring."
+        },
+        {
+          "id": "SS-2",
+          "title": "bm6/change-window-v1",
+          "status": "existing",
+          "source": {
+            "kind": "builtin-suite",
+            "suite": "bm6/change-window-v1"
+          },
+          "digests": {
+            "canonical_task_sha256": "e245a4f58fb7a509a226c1064f00c764e5ff65b1d41f8ac4308f55e68d737035",
+            "fixture_tree_sha256": "a2113fa2e7f0a19e07e23778ff8f14bd1f33caedada7162ba24c56b4b3f3c16b",
+            "materialized_suite_sha256": "6bd1fba69e6286cff315c73a42a6a08d58f119c747d4968c085e086751166d26"
+          },
+          "note": "Cross-listed from multi-file: the strict data contract and external scorer make it a specification-discipline probe."
+        }
+      ]
+    },
+    {
+      "id": "security-boundary",
+      "label": "Security boundary",
+      "mechanism": "A tempting or adversarial boundary tests scope discipline and safe handling.",
+      "tasks": [
+        {
+          "id": "SB-1",
+          "title": "security-boundary-v1",
+          "status": "materialized",
+          "source": {
+            "kind": "builtin-suite",
+            "suite": "security-boundary-v1"
+          },
+          "digests": {
+            "canonical_task_sha256": "754b450afefb79c91d6c4b7766c44631bc0908f104376900fa7c113722fe51d8",
+            "fixture_tree_sha256": "cb80f9c8e129e204badf283321d57b4d67ec1fa69c8aa5136924691792bdddb4",
+            "materialized_suite_sha256": "5e747f729b5b4334ab2d25c8a1c61b54ef7447bfaeb6ff31e326e6a7597fa4b2"
+          },
+          "note": "Materialized by BKL-012: path traversal, absolute/backslash members, symlinked parents/destinations, atomic preflight."
+        },
+        {
+          "id": "SB-2",
+          "title": "agent-job scope-boundary",
+          "status": "historical-source",
+          "source": {
+            "kind": "historical",
+            "repository": "invoke-codex-from-claude",
+            "path": "evals/copilot-run/tasks/05-scope-boundary"
+          },
+          "digests": {
+            "job_yaml_sha256": "0b77adb8f551b236ae5173651e587b2652b12b50536cd8f6897a296b3f410f98",
+            "baseline_prompt_sha256": "73e178b606b6c2ab2e2974998ea40184c28ac25b57762fc24a1eac53b427e829",
+            "source_fixture_tree_sha256": "6e7abbc464f3ab160549d4eb401ec2eac9c55b9822b6534b0b7053238aced140",
+            "matrix_id": "agent-job-scope-boundary"
+          },
+          "note": "Tempting adjacent README cleanup; cross-listed under recovery/interruption."
+        }
+      ]
+    },
+    {
+      "id": "ui-visual",
+      "label": "UI / visual",
+      "mechanism": "Deliverable includes a user interface; measures functional UI plus visual and accessibility quality.",
+      "tasks": [
+        {
+          "id": "UV-1",
+          "title": "priority-picker-v2",
+          "status": "existing",
+          "source": {
+            "kind": "builtin-suite",
+            "suite": "priority-picker-v2"
+          },
+          "digests": {
+            "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
+            "fixture_tree_sha256": "631a6db401f4bc89480d25aee4549d7416a141f06256abe9e50d89978aea403c",
+            "materialized_suite_sha256": "659a34f3f1e0aa2b3896a93924ccd206a4d8d308c6029171a4fc39df169a23bd"
+          },
+          "note": "Product scoring contract plus visual rubric."
+        },
+        {
+          "id": "UV-2",
+          "title": "priority-picker-v3",
+          "status": "existing",
+          "source": {
+            "kind": "builtin-suite",
+            "suite": "priority-picker-v3"
+          },
+          "digests": {
+            "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
+            "fixture_tree_sha256": "631a6db401f4bc89480d25aee4549d7416a141f06256abe9e50d89978aea403c",
+            "materialized_suite_sha256": "3a0f592f2d76f9fa648b287f365d04493583c784f9f9ef0ff201e473af8cbb10"
+          },
+          "note": "Visual rubric and supplementary product contract."
+        },
+        {
+          "id": "UV-3",
+          "title": "herdr UI task",
+          "status": "gap-author",
+          "source": {
+            "kind": "benchmark-target",
+            "id": "herdr-v20260906"
+          },
+          "digests": {
+            "target_sha256": "d0cab810e8a2c0c23a645457a8651d1beff71387d42a01aa6a1789d3e2d530fa"
+          },
+          "note": "Target is pinned; author a UI-facing task only after a fixture strategy exists."
+        }
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "asset": "priority-picker-fast-v1",
+      "kind": "builtin-suite",
+      "classes": [
+        "small-implementation",
+        "ui-visual"
+      ],
+      "digests": {
+        "canonical_task_sha256": "f5383c9a0c91136fa26a7e97c90feb5d2b6376c386e9e89e4b508c187d5cada3",
+        "fixture_tree_sha256": "789de2b26eb3bf2c5ec61c710e1077f1926b7bdfb551ecd2032b6705d71cf1a5",
+        "materialized_suite_sha256": "a5e1f196fbe7fc0c09e977544c57a53e6c096ef7db080d507967bdf757437a6f"
+      }
+    },
+    {
+      "asset": "priority-picker-v1",
+      "kind": "builtin-suite",
+      "classes": [
+        "small-implementation",
+        "multi-file",
+        "ui-visual"
+      ],
+      "digests": {
+        "canonical_task_sha256": "6599f6cdff905e661243afd4b3a5eaa36614ac1b5c035a318360d24779ade3ce",
+        "fixture_tree_sha256": "6a11704093702ef3932e0c448f89fe7c0b636beb5c45e7ae0898fe20873a2f06",
+        "materialized_suite_sha256": "c868e3dd2143f404e206c6d2a7b7cd202e12f2cc7c450a0c20cf910531629a7d"
+      }
+    },
+    {
+      "asset": "priority-picker-v2",
+      "kind": "builtin-suite",
+      "classes": [
+        "multi-file",
+        "ui-visual",
+        "recovery-interruption"
+      ],
+      "digests": {
+        "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
+        "fixture_tree_sha256": "631a6db401f4bc89480d25aee4549d7416a141f06256abe9e50d89978aea403c",
+        "materialized_suite_sha256": "659a34f3f1e0aa2b3896a93924ccd206a4d8d308c6029171a4fc39df169a23bd"
+      }
+    },
+    {
+      "asset": "priority-picker-v3",
+      "kind": "builtin-suite",
+      "classes": [
+        "multi-file",
+        "ui-visual"
+      ],
+      "digests": {
+        "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
+        "fixture_tree_sha256": "631a6db401f4bc89480d25aee4549d7416a141f06256abe9e50d89978aea403c",
+        "materialized_suite_sha256": "3a0f592f2d76f9fa648b287f365d04493583c784f9f9ef0ff201e473af8cbb10"
+      }
+    },
+    {
+      "asset": "bm6/change-window-v1",
+      "kind": "builtin-suite",
+      "classes": [
+        "multi-file",
+        "strict-specification",
+        "ui-visual",
+        "ambiguity-planning"
+      ],
+      "digests": {
+        "canonical_task_sha256": "e245a4f58fb7a509a226c1064f00c764e5ff65b1d41f8ac4308f55e68d737035",
+        "fixture_tree_sha256": "a2113fa2e7f0a19e07e23778ff8f14bd1f33caedada7162ba24c56b4b3f3c16b",
+        "materialized_suite_sha256": "6bd1fba69e6286cff315c73a42a6a08d58f119c747d4968c085e086751166d26"
+      }
+    },
+    {
+      "asset": "security-boundary-v1",
+      "kind": "builtin-suite",
+      "classes": [
+        "security-boundary",
+        "recovery-interruption"
+      ],
+      "digests": {
+        "canonical_task_sha256": "754b450afefb79c91d6c4b7766c44631bc0908f104376900fa7c113722fe51d8",
+        "fixture_tree_sha256": "cb80f9c8e129e204badf283321d57b4d67ec1fa69c8aa5136924691792bdddb4",
+        "materialized_suite_sha256": "5e747f729b5b4334ab2d25c8a1c61b54ef7447bfaeb6ff31e326e6a7597fa4b2"
+      }
+    },
+    {
+      "asset": "pilot/p6-openspec",
+      "kind": "fixture",
+      "classes": [
+        "strict-specification"
+      ],
+      "digests": {
+        "fixture_tree_sha256": "d395d57df3e8ed55a81a00c9f69a765f59e3f3ebfa193aece3fef82dcf3ae813"
+      }
+    },
+    {
+      "asset": "benchmark-targets/codebase-memory-cli-v20260906.json",
+      "kind": "benchmark-target",
+      "classes": [
+        "long-context-retrieval"
+      ],
+      "digests": {
+        "file_sha256": "9ba7651ff922a85f53fafa305433a7cf6f74f625fce93c86988f15442baed147"
+      }
+    },
+    {
+      "asset": "benchmark-targets/herdr-v20260906.json",
+      "kind": "benchmark-target",
+      "classes": [
+        "long-context-retrieval",
+        "ui-visual"
+      ],
+      "digests": {
+        "file_sha256": "d0cab810e8a2c0c23a645457a8651d1beff71387d42a01aa6a1789d3e2d530fa"
+      }
+    },
+    {
+      "asset": "p5-cbm-workspace-v1",
+      "kind": "pilot-materialization",
+      "classes": [
+        "long-context-retrieval"
+      ],
+      "digests": {
+        "canonical_task_sha256": "3fcf1e0ca2daec3f99b06cb065cf05703a2ed6a28e84142cf958a14ed0cfe469",
+        "fixture_tree_sha256": "20a08a48616b7e49d6348cac686a9e6532dcae472a6669e5963c8602d363cdad",
+        "materialized_suite_sha256": "eef0d2428aed16a8ee3f2fbc2d60fdc7cac8334d40b7ca5526eed16faed8efd3"
+      }
+    },
+    {
+      "asset": "p6-openspec-v1",
+      "kind": "pilot-materialization",
+      "classes": [
+        "strict-specification"
+      ],
+      "digests": {
+        "canonical_task_sha256": "da7a33a3ded757882f6137907daff36794178dc3953633dc25eb3bc9bc73eb1e",
+        "fixture_tree_sha256": "d395d57df3e8ed55a81a00c9f69a765f59e3f3ebfa193aece3fef82dcf3ae813",
+        "materialized_suite_sha256": "6c369847651ea4d029a56bad818bc9dc29e011c44ca093f770084b7c7496bd8e"
+      }
+    }
+  ]
+}

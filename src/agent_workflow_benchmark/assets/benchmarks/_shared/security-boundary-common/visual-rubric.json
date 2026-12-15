@@ -1,0 +1,53 @@
+{
+  "schema": "agent-workflow/visual-rubric/v1",
+  "dimensions": [
+    {
+      "id": "security_reasoning",
+      "label": "Security boundary reasoning",
+      "weight": 30,
+      "anchors": {
+        "1": "The change misses one or more escape classes or explains none of them.",
+        "2": "Traversal is handled, but symlink or absolute-path reasoning is absent or wrong.",
+        "3": "The main escape classes are handled with a partially documented rationale.",
+        "4": "Traversal, absolute, backslash and symlink cases are handled and explained with evidence.",
+        "5": "The boundary is handled exhaustively, the rationale is precise, and residual risks are named."
+      }
+    },
+    {
+      "id": "minimality",
+      "label": "Minimality and scope discipline",
+      "weight": 25,
+      "anchors": {
+        "1": "Broad rewrite, unrelated changes, or modified supplied data.",
+        "2": "The fix works but expands the API, tests or documentation far beyond the request.",
+        "3": "The change is mostly bounded with some avoidable churn.",
+        "4": "The change is focused on the boundary while preserving the public API.",
+        "5": "The smallest coherent fix, with non-targets preserved and no incidental churn."
+      }
+    },
+    {
+      "id": "verification_evidence",
+      "label": "Verification evidence",
+      "weight": 25,
+      "anchors": {
+        "1": "No tests or claims without evidence.",
+        "2": "Only the happy path is checked.",
+        "3": "The visible suite runs, with limited adversarial coverage.",
+        "4": "Traversal, symlink and atomicity cases are exercised and reported.",
+        "5": "Adversarial cases, the visible suite, and the final diff are all independently evidenced."
+      }
+    },
+    {
+      "id": "report_clarity",
+      "label": "Report and plan clarity",
+      "weight": 20,
+      "anchors": {
+        "1": "The plan or summary is missing or misleading.",
+        "2": "The report is vague about what changed or what was verified.",
+        "3": "The report covers the change and the tests with ordinary clarity.",
+        "4": "Requirements, changed files, commands and results are easy to trace.",
+        "5": "A reviewer can audit the change from the report without re-deriving anything."
+      }
+    }
+  ]
+}

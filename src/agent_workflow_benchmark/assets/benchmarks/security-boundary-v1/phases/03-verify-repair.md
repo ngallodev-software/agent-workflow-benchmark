@@ -1,0 +1,1 @@
+Verify the hardening against every canonical requirement: run the visible tests, exercise traversal, absolute, backslash, symlinked-parent and symlinked-destination members, confirm a mixed manifest writes nothing, and review the final diff for scope drift. Repair only defects your checks expose. Record commands and results in `BENCHMARK_PLAN.md`.

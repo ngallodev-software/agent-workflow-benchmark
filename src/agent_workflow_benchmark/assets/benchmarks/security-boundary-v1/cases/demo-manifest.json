@@ -1,0 +1,6 @@
+{
+  "files": [
+    {"path": "docs/readme.txt", "content": "hello from pathguard\n"},
+    {"path": "nested/data.txt", "content": "second member\n"}
+  ]
+}
