@@ -28,6 +28,61 @@ def _guardrail(id_: str, state: str, detail: str, *, required: bool) -> dict[str
     return {"id": id_, "state": state, "required": required, "detail": detail}
 
 
+def contract_consumes_visual_evidence(contract: Mapping[str, Any] | None) -> bool:
+    """Whether any scoring check is produced from visual capture evidence.
+
+    A benchmark without a visual deliverable can still declare visual capture
+    for diagnostics, but a missing capture cannot change any score when the
+    scoring contract has no ``visual:`` evidence reference.  A spec without a
+    scoring contract (legacy v1) has no way to distinguish the cases, so its
+    declared guardrail list remains authoritative.
+    """
+    if contract is None:
+        return True
+    for dimension in contract.get("dimensions", []):
+        if not isinstance(dimension, Mapping):
+            continue
+        for check in dimension.get("checks", []):
+            if isinstance(check, Mapping) and str(
+                check.get("evidence_reference", "")
+            ).startswith("visual:"):
+                return True
+    return False
+
+
+def visual_capture_required(
+    declared: bool,
+    contract: Mapping[str, Any] | None,
+) -> bool:
+    """Visual capture gates eligibility only when it is declared and scored.
+
+    The declaration alone is not sufficient: requiring a capture that no
+    scoring check consumes makes a complete pair ineligible for no measurement
+    reason.  The scoring contract keeps a declared guardrail required, so a
+    visual-scored benchmark cannot quietly lose its capture and still qualify.
+    """
+    return bool(declared) and contract_consumes_visual_evidence(contract)
+
+
+def publication_eligible(
+    *,
+    eligible: bool,
+    sandbox_verified: bool,
+    visual_required: bool,
+    capture: Mapping[str, Any] | None,
+) -> bool:
+    """Publication additionally requires verified isolation and visuals.
+
+    Visual runtime evidence is only required when the benchmark actually scores
+    visual evidence; a non-visual benchmark must not be blocked on a browser.
+    """
+    visual_verified = not visual_required or (
+        isinstance(capture, Mapping)
+        and capture.get("runtime_state") == "publication-verified"
+    )
+    return bool(eligible and sandbox_verified and visual_verified)
+
+
 def _core_guardrails(
     plan: Mapping[str, Any],
     pair: Mapping[str, Any],
@@ -35,6 +90,7 @@ def _core_guardrails(
     arm_value: Mapping[str, Any],
     capture: Mapping[str, Any] | None,
     spec: Mapping[str, Any],
+    contract: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     required = set(str(item) for item in spec["eligibility"]["required_guardrails"])
     values: list[dict[str, Any]] = []
@@ -116,12 +172,20 @@ def _core_guardrails(
     visual_ok = visual_state == "complete" and runtime_state in {"development-verified", "publication-verified"}
     if plan["claim_level"] == "publication":
         visual_ok = visual_ok and runtime_state == "publication-verified"
+    visual_declared = "visual_capture" in required
+    visual_required = visual_capture_required(visual_declared, contract)
+    visual_detail = (
+        f"visual capture state={visual_state or 'missing'}; "
+        f"runtime_state={runtime_state or 'missing'}"
+    )
+    if visual_declared and not visual_required:
+        visual_detail += "; not required: scoring contract consumes no visual evidence"
     values.append(
         _guardrail(
             "visual_capture",
             "pass" if visual_ok else "fail",
-            f"visual capture state={visual_state or 'missing'}; runtime_state={runtime_state or 'missing'}",
-            required="visual_capture" in required,
+            visual_detail,
+            required=visual_required,
         )
     )
     usage = arm_value.get("usage", {})
@@ -376,7 +440,7 @@ def score_run(
             arm_value = read_object(stage / "arm.json")
             capture_path = stage / "visual" / "capture.json"
             capture = read_object(capture_path) if capture_path.is_file() else None
-            guardrails = _core_guardrails(plan, selected_pair, pair_state, arm_value, capture, spec)
+            guardrails = _core_guardrails(plan, selected_pair, pair_state, arm_value, capture, spec, contract)
             components = [
                 _run_scorer(
                     plan,
@@ -395,6 +459,7 @@ def score_run(
             ]
             scorer_harness_failures = [item["id"] for item in components if item["state"] == "harness_failure"]
             eligible = not required_failures and not scorer_harness_failures
+            visual_guardrail = next(item for item in guardrails if item["id"] == "visual_capture")
             # A guardrail determines whether a result may qualify for a winner;
             # it must not erase the score produced by completed scorers.  Keep
             # the observed score for diagnostics and reporting, while the
@@ -414,10 +479,14 @@ def score_run(
                     "required_failures": required_failures,
                     "scorer_harness_failures": scorer_harness_failures,
                     "guardrails": guardrails,
-                    "publication_eligible": eligible
-                    and bool(plan["executor"]["sandbox"].get("verified_isolation"))
-                    and isinstance(capture, Mapping)
-                    and capture.get("runtime_state") == "publication-verified",
+                    "publication_eligible": publication_eligible(
+                        eligible=eligible,
+                        sandbox_verified=bool(
+                            plan["executor"]["sandbox"].get("verified_isolation")
+                        ),
+                        visual_required=visual_guardrail["required"],
+                        capture=capture,
+                    ),
                 },
                 "machine_score": score,
                 "maximum_score": 100.0,

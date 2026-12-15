@@ -102,6 +102,13 @@ def test_visual_harness_reports_uncaught_page_errors_as_a_check(capture: Path) -
     assert "initial_item_count" in text
 
 
+def test_visual_harness_separates_runtime_verification_from_the_app_check() -> None:
+    text = CAPTURE.read_text(encoding="utf-8")
+    assert '"runtime_match": runtime_match' in text
+    assert "Runtime-lock verification is a harness guardrail" in text
+    assert "runtime_match\n                    and app_count" not in text
+
+
 @pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
 def test_favicon_404_is_classified_as_benign(capture: Path) -> None:
     classify = _namespace(capture)["classify_console_error"]
