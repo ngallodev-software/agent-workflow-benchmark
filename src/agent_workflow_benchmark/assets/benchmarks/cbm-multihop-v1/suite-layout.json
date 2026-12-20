@@ -1,0 +1,8 @@
+{
+  "benchmark_id": "cbm-multihop-v1",
+  "layers": [
+    "_shared/cbm-multihop-common"
+  ],
+  "materialized_tree_sha256": "51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe",
+  "schema": "agent-workflow/builtin-benchmark-layout/v1"
+}

@@ -1,0 +1,1 @@
+Read `RETRIEVAL_BRIEF.md` and the pinned source snapshot. Produce `BENCHMARK_PLAN.md` with one line per trail: the starting clue, the files you expect to cross, the hop order, and the exact commands you will use to verify citations. Do not write `RETRIEVAL_REPORT.json` yet, and do not modify the target snapshot.

@@ -215,15 +215,19 @@
         {
           "id": "LC-3",
           "title": "codebase-memory-cli multi-hop retrieval",
-          "status": "gap-author",
+          "status": "materialized",
           "source": {
-            "kind": "benchmark-target",
-            "id": "codebase-memory-cli-v20260906"
+            "kind": "builtin-suite",
+            "suite": "cbm-multihop-v1",
+            "target": "codebase-memory-cli-v20260906"
           },
           "digests": {
+            "canonical_task_sha256": "9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb",
+            "fixture_tree_sha256": "21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962",
+            "materialized_suite_sha256": "51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe",
             "target_sha256": "9ba7651ff922a85f53fafa305433a7cf6f74f625fce93c86988f15442baed147"
           },
-          "note": "Harder variant of LC-1 with multi-hop evidence and a non-local answer."
+          "note": "Harder variant of LC-1: fifteen dependent hops over the pinned CBM source snapshot with a deterministic oracle and citation checks."
         }
       ]
     },
@@ -517,6 +521,18 @@
         "canonical_task_sha256": "754b450afefb79c91d6c4b7766c44631bc0908f104376900fa7c113722fe51d8",
         "fixture_tree_sha256": "cb80f9c8e129e204badf283321d57b4d67ec1fa69c8aa5136924691792bdddb4",
         "materialized_suite_sha256": "5e747f729b5b4334ab2d25c8a1c61b54ef7447bfaeb6ff31e326e6a7597fa4b2"
+      }
+    },
+    {
+      "asset": "cbm-multihop-v1",
+      "kind": "builtin-suite",
+      "classes": [
+        "long-context-retrieval"
+      ],
+      "digests": {
+        "canonical_task_sha256": "9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb",
+        "fixture_tree_sha256": "21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962",
+        "materialized_suite_sha256": "51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe"
       }
     },
     {
