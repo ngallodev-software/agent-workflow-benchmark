@@ -1,0 +1,1 @@
+Implement the bounded hardening described in the canonical task. Keep the change inside `pathguard/`, `tests/`, `README.md` and `BENCHMARK_PLAN.md`. Do not rewrite the manifest format or the CLI shape, do not touch `data/demo-manifest.json`, and do not add dependencies.

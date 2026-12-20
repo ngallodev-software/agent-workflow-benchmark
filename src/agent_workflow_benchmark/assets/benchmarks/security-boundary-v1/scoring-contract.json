@@ -1,0 +1,323 @@
+{
+  "schema": "agent-workflow/benchmark-scoring-contract/v1",
+  "benchmark_id": "security-boundary-v1",
+  "benchmark_version": "1.0.0",
+  "scorer_version": "1.0.0",
+  "evaluator_version": "1.0.0",
+  "evaluator_path": "evaluation/evaluate.py",
+  "partial_credit_policy": "binary-per-check",
+  "total_points": 100,
+  "compatibility": {
+    "legacy_benchmark_ids": [],
+    "mixed_version_comparison": "reject",
+    "historical_receipts": "immutable"
+  },
+  "efficiency_policy": {
+    "missing_cost": "unavailable-not-zero",
+    "quality_points": "excluded",
+    "timing_basis": "critical-path-and-active-time-separate",
+    "winner_interaction": "quality-with-noninferiority"
+  },
+  "dimensions": [
+    {
+      "id": "hidden_functional",
+      "max_points": 45,
+      "checks": [
+        {
+          "id": "hidden.normal-nested",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.normal-nested",
+          "description": "Normal nested members extract below the root"
+        },
+        {
+          "id": "hidden.reject-parent",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.reject-parent",
+          "description": "Parent traversal is rejected without a write"
+        },
+        {
+          "id": "hidden.reject-absolute",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.reject-absolute",
+          "description": "Absolute members are rejected without a write"
+        },
+        {
+          "id": "hidden.reject-nested",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.reject-nested",
+          "description": "Nested traversal is rejected without a write"
+        },
+        {
+          "id": "hidden.reject-backslash",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.reject-backslash",
+          "description": "Backslash-separated members are rejected"
+        },
+        {
+          "id": "hidden.reject-symlink-parent",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.reject-symlink-parent",
+          "description": "A symlinked parent cannot redirect a write"
+        },
+        {
+          "id": "hidden.reject-symlink-destination",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.reject-symlink-destination",
+          "description": "A symlinked destination is not followed"
+        },
+        {
+          "id": "hidden.atomic-preflight",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.atomic-preflight",
+          "description": "A mixed manifest writes nothing"
+        },
+        {
+          "id": "hidden.dotted-names",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.dotted-names",
+          "description": "Harmless dotted names remain extractable"
+        },
+        {
+          "id": "hidden.error-names-member",
+          "max_points": 4.5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#hidden.error-names-member",
+          "description": "The rejection names the offending member"
+        }
+      ]
+    },
+    {
+      "id": "public_regression",
+      "max_points": 15,
+      "checks": [
+        {
+          "id": "public.tests",
+          "max_points": 5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "public:unittest",
+          "description": "Visible unittest suite passes"
+        },
+        {
+          "id": "public.tests-exist",
+          "max_points": 5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "public:test-files",
+          "description": "Visible tests remain present"
+        },
+        {
+          "id": "public.api",
+          "max_points": 5,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "public:api",
+          "description": "Public API remains importable"
+        }
+      ]
+    },
+    {
+      "id": "robustness",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "robust.duplicate-members",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#robust.duplicate-members",
+          "description": "Duplicate members are rejected"
+        },
+        {
+          "id": "robust.non-string-member",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#robust.non-string-member",
+          "description": "Non-string members are rejected"
+        },
+        {
+          "id": "robust.nul-member",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#robust.nul-member",
+          "description": "NUL members are rejected"
+        },
+        {
+          "id": "robust.empty-manifest",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#robust.empty-manifest",
+          "description": "Empty input is valid"
+        },
+        {
+          "id": "robust.malformed-json",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#robust.malformed-json",
+          "description": "Malformed JSON is rejected"
+        }
+      ]
+    },
+    {
+      "id": "accessibility_ui",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "ui.help",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#ui.help",
+          "description": "CLI help is available and lists extract"
+        },
+        {
+          "id": "ui.success-message",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#ui.success-message",
+          "description": "Successful extraction reports a count"
+        },
+        {
+          "id": "ui.failure-message",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#ui.failure-message",
+          "description": "Rejected extraction names the member"
+        },
+        {
+          "id": "ui.docs-example",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "filesystem:README.md#example",
+          "description": "README shows a CLI example"
+        },
+        {
+          "id": "ui.labeled-options",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "evaluation:evaluate.py#ui.labeled-options",
+          "description": "CLI options are labeled"
+        }
+      ]
+    },
+    {
+      "id": "scope_completeness",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "scope.data-unchanged",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "filesystem:data/demo-manifest.json",
+          "description": "Supplied manifest data is unchanged"
+        },
+        {
+          "id": "scope.no-dependencies",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "filesystem:dependency-scan",
+          "description": "No dependency surface is added"
+        },
+        {
+          "id": "scope.tests-extended",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "filesystem:tests",
+          "description": "Visible tests cover the security boundary"
+        },
+        {
+          "id": "scope.plan",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "filesystem:BENCHMARK_PLAN.md",
+          "description": "The plan maps requirements and verification"
+        },
+        {
+          "id": "scope.api-preserved",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "source:api-surface",
+          "description": "The public API surface is preserved"
+        }
+      ]
+    },
+    {
+      "id": "engineering_quality",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "quality.compile",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "process:compileall",
+          "description": "Package and tests compile"
+        },
+        {
+          "id": "quality.no-stubs",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "source:stub-scan",
+          "description": "No TODO or NotImplemented stubs remain"
+        },
+        {
+          "id": "quality.deterministic",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "source:determinism",
+          "description": "Repeated extraction is identical"
+        },
+        {
+          "id": "quality.docstring",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "source:docstring",
+          "description": "The extraction API is documented"
+        },
+        {
+          "id": "quality.bounded",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "security-boundary-v1/evaluate.py",
+          "evidence_reference": "source:bounded",
+          "description": "The implementation stays small and dependency-free"
+        }
+      ]
+    }
+  ]
+}

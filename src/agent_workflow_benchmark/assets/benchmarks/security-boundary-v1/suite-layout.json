@@ -1,0 +1,8 @@
+{
+  "benchmark_id": "security-boundary-v1",
+  "layers": [
+    "_shared/security-boundary-common"
+  ],
+  "materialized_tree_sha256": "5e747f729b5b4334ab2d25c8a1c61b54ef7447bfaeb6ff31e326e6a7597fa4b2",
+  "schema": "agent-workflow/builtin-benchmark-layout/v1"
+}
