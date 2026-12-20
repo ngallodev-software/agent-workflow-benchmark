@@ -26,7 +26,7 @@
           "digests": {
             "canonical_task_sha256": "f5383c9a0c91136fa26a7e97c90feb5d2b6376c386e9e89e4b508c187d5cada3",
             "fixture_tree_sha256": "31a120d3021ae1d26f9dc45aad191762ddd2ce0ee6471823ec3eeb2ffd13cd53",
-            "materialized_suite_sha256": "cfe5e52bf763aba060d5af3069d0f7cdd54d9f490762165f50f7752780ca11e0"
+            "materialized_suite_sha256": "8f78d62c0dae9c5923c6d612cb3a5d1665bb8f4ab01496d555b1adee8523fd8f"
           },
           "note": "Single-phase bounded repair of near-complete app; includes a UI dimension."
         },
@@ -82,7 +82,7 @@
           "digests": {
             "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
             "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-            "materialized_suite_sha256": "8e8976d94639c6e46a8f83e19fcc127aacc0dc5f6415fa933061ef6dc59f59bd"
+            "materialized_suite_sha256": "699cdf0a91b07b12715410381b65abdaf240047beac5f461088d7d764af46279"
           },
           "note": "Three-phase app build with product and visual contracts."
         },
@@ -136,8 +136,8 @@
           },
           "digests": {
             "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
-            "fixture_tree_sha256": "631a6db401f4bc89480d25aee4549d7416a141f06256abe9e50d89978aea403c",
-            "materialized_suite_sha256": "659a34f3f1e0aa2b3896a93924ccd206a4d8d308c6029171a4fc39df169a23bd",
+            "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
+            "materialized_suite_sha256": "d0d02803157f80fa31854934016c1c7a420ec6a783d7ab58a4232b5d61a67905",
             "driver_source": "src/agent_workflow_benchmark/benchmarking/pilot.py"
           },
           "note": "P4 configuration; the driver is the measured mechanism, not a new suite."
@@ -401,7 +401,7 @@
           "digests": {
             "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
             "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-            "materialized_suite_sha256": "5c6db8de315b80c7af45372cf5481074a1ee5a912de4febc91386bf7fad4f9e4"
+            "materialized_suite_sha256": "d0d02803157f80fa31854934016c1c7a420ec6a783d7ab58a4232b5d61a67905"
           },
           "note": "Product scoring contract plus visual rubric."
         },
@@ -416,7 +416,7 @@
           "digests": {
             "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
             "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-            "materialized_suite_sha256": "8e8976d94639c6e46a8f83e19fcc127aacc0dc5f6415fa933061ef6dc59f59bd"
+            "materialized_suite_sha256": "699cdf0a91b07b12715410381b65abdaf240047beac5f461088d7d764af46279"
           },
           "note": "Visual rubric and supplementary product contract."
         },
@@ -447,7 +447,7 @@
       "digests": {
         "canonical_task_sha256": "f5383c9a0c91136fa26a7e97c90feb5d2b6376c386e9e89e4b508c187d5cada3",
         "fixture_tree_sha256": "31a120d3021ae1d26f9dc45aad191762ddd2ce0ee6471823ec3eeb2ffd13cd53",
-        "materialized_suite_sha256": "cfe5e52bf763aba060d5af3069d0f7cdd54d9f490762165f50f7752780ca11e0"
+        "materialized_suite_sha256": "8f78d62c0dae9c5923c6d612cb3a5d1665bb8f4ab01496d555b1adee8523fd8f"
       }
     },
     {
@@ -475,7 +475,7 @@
       "digests": {
         "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
         "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-        "materialized_suite_sha256": "5c6db8de315b80c7af45372cf5481074a1ee5a912de4febc91386bf7fad4f9e4"
+        "materialized_suite_sha256": "d0d02803157f80fa31854934016c1c7a420ec6a783d7ab58a4232b5d61a67905"
       }
     },
     {
@@ -488,7 +488,7 @@
       "digests": {
         "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
         "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-        "materialized_suite_sha256": "8e8976d94639c6e46a8f83e19fcc127aacc0dc5f6415fa933061ef6dc59f59bd"
+        "materialized_suite_sha256": "699cdf0a91b07b12715410381b65abdaf240047beac5f461088d7d764af46279"
       }
     },
     {
