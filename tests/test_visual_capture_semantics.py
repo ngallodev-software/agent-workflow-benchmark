@@ -185,3 +185,178 @@ def test_live_error_summary_keeps_benign_noise_out_of_the_gate(capture: Path) ->
     )
     assert real["blocking_error_count"] == 1
     assert real["page_errors"] == ["pageerror:Cannot read properties of null"]
+
+
+class _FakeKeyboard:
+    def __init__(self, page: "_FakePage") -> None:
+        self.page = page
+
+    def press(self, key: str) -> None:
+        self.page.keys.append(key)
+        if key == "Escape" and self.page.closes_on_escape:
+            self.page.detail_open = False
+
+
+class _FakeLocator:
+    def __init__(self, page: "_FakePage", selector: str) -> None:
+        self.page = page
+        self.selector = selector
+
+    @property
+    def first(self) -> "_FakeLocator":
+        return self
+
+    def count(self) -> int:
+        if self.selector == self.page.dialog_selector:
+            return 1
+        return 1 if self.selector == self.page.close_selector else 0
+
+    def is_visible(self) -> bool:
+        if self.selector == self.page.dialog_selector:
+            return self.page.detail_open
+        return self.page.detail_open and self.selector == self.page.close_selector
+
+    def get_attribute(self, name: str) -> str | None:
+        if self.selector == self.page.dialog_selector:
+            return self.page.dialog_attributes.get(name)
+        return None
+
+    def wait_for(self, *, state: str, timeout: int) -> None:
+        assert state == "hidden"
+        if self.page.detail_open:
+            raise TimeoutError("item-detail dialog is still visible")
+
+    def click(self) -> None:
+        self.page.clicks.append(self.selector)
+        if self.selector == self.page.close_selector:
+            self.page.detail_open = False
+
+
+class _FakePage:
+    def __init__(
+        self,
+        dialog_selector: str,
+        *,
+        detail_open: bool = False,
+        dialog_attributes: dict[str, str] | None = None,
+        closes_on_escape: bool = False,
+        close_selector: str | None = None,
+    ) -> None:
+        self.dialog_selector = dialog_selector
+        self.detail_open = detail_open
+        self.dialog_attributes = dialog_attributes or {}
+        self.closes_on_escape = closes_on_escape
+        self.close_selector = close_selector
+        self.keys: list[str] = []
+        self.clicks: list[str] = []
+        self.reloads = 0
+        self.keyboard = _FakeKeyboard(self)
+
+    def locator(self, selector: str) -> _FakeLocator:
+        return _FakeLocator(self, selector)
+
+    def reload(self, *, wait_until: str) -> None:
+        self.reloads += 1
+        self.detail_open = False
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_dismiss_detail_dialog_does_nothing_without_an_open_dialog(capture: Path) -> None:
+    namespace = _namespace(capture)
+    page = _FakePage(namespace["DETAIL_DIALOG"])
+    assert namespace["dismiss_detail_dialog"](page) == "no open item-detail dialog"
+    assert page.keys == []
+    assert page.clicks == []
+    assert page.reloads == 0
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_dismiss_detail_dialog_ignores_a_non_dialog_detail_panel(capture: Path) -> None:
+    namespace = _namespace(capture)
+    page = _FakePage(namespace["DETAIL_DIALOG"], detail_open=True)
+    assert namespace["dismiss_detail_dialog"](page) == "no open item-detail dialog"
+    assert page.keys == []
+    assert page.reloads == 0
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_dismiss_detail_dialog_closes_with_escape(capture: Path) -> None:
+    namespace = _namespace(capture)
+    page = _FakePage(
+        namespace["DETAIL_DIALOG"],
+        detail_open=True,
+        dialog_attributes={"open": ""},
+        closes_on_escape=True,
+    )
+    assert (
+        namespace["dismiss_detail_dialog"](page)
+        == "closed item-detail dialog with Escape"
+    )
+    assert page.keys == ["Escape"]
+    assert page.reloads == 0
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_dismiss_detail_dialog_uses_a_close_control_when_escape_is_ignored(
+    capture: Path,
+) -> None:
+    namespace = _namespace(capture)
+    close_selector = namespace["DETAIL_CLOSE_SELECTORS"][1]
+    page = _FakePage(
+        namespace["DETAIL_DIALOG"],
+        detail_open=True,
+        dialog_attributes={"open": ""},
+        close_selector=close_selector,
+    )
+    detail = namespace["dismiss_detail_dialog"](page)
+    assert close_selector in detail
+    assert page.clicks == [close_selector]
+    assert page.reloads == 0
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_dismiss_detail_dialog_reloads_when_the_dialog_cannot_be_closed(
+    capture: Path,
+) -> None:
+    namespace = _namespace(capture)
+    page = _FakePage(
+        namespace["DETAIL_DIALOG"], detail_open=True, dialog_attributes={"open": ""}
+    )
+    detail = namespace["dismiss_detail_dialog"](page)
+    assert detail.startswith("reloaded page")
+    assert page.reloads == 1
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_download_rank_detail_lists_the_observed_ranks(capture: Path) -> None:
+    rank_detail = _namespace(capture)["download_rank_detail"]
+    assert rank_detail([{"rank": 1}, {"rank": 2}, {"rank": 3}]) == "ranks=[1, 2, 3]"
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_download_rank_detail_explains_rows_without_a_rank(capture: Path) -> None:
+    rank_detail = _namespace(capture)["download_rank_detail"]
+    detail = rank_detail([{"id": "a"}, {"id": "b"}])
+    assert detail.startswith("ranks=[None, None]")
+    assert "no rank field for row(s) [1, 2]" in detail
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_download_rank_detail_distinguishes_a_null_rank(capture: Path) -> None:
+    rank_detail = _namespace(capture)["download_rank_detail"]
+    assert "rank is null for row(s) [1]" in rank_detail([{"rank": None}])
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_download_rank_detail_explains_a_non_list_payload(capture: Path) -> None:
+    rank_detail = _namespace(capture)["download_rank_detail"]
+    assert rank_detail({"items": []}) == "ranks=missing (payload is dict, not a list)"
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_download_check_dismisses_the_detail_dialog_before_export(capture: Path) -> None:
+    text = capture.read_text(encoding="utf-8")
+    assert text.index("dialog = dismiss_detail_dialog(page)") < text.index(
+        "expect_download"
+    )
+    assert "download_rank_detail(payload)" in text
