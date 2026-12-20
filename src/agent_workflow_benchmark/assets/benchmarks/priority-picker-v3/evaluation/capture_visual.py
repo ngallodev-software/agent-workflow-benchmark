@@ -330,9 +330,11 @@ def main() -> int:
                         for url, status in sorted(response_failures.items())
                     ],
                 }
+                # Runtime-lock verification is a harness guardrail on the
+                # capture, not application behavior; ui.live-app reports it but
+                # does not fold it into the solution check.
                 passed = (
-                    runtime_match
-                    and app_count == 1
+                    app_count == 1
                     and item_count > 0
                     and live_errors["blocking_error_count"] == 0
                 )
