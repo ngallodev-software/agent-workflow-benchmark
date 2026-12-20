@@ -31,10 +31,10 @@ canonical JSON over `(path, sha256, bytes)` for every file, excluding
 
 | Asset | Kind | Mechanism classes | Canonical task | Fixture tree | Materialized suite |
 |---|---|---|---|---|---|
-| `priority-picker-fast-v1` | builtin suite | small implementation, UI/visual | `f5383c9a0c91` | `31a120d3021a` | `8f78d62c0dae` |
+| `priority-picker-fast-v1` | builtin suite | small implementation, UI/visual | `f5383c9a0c91` | `175a487fd947` | `b41239d1b999` |
 | `priority-picker-v1` | builtin suite | small implementation, multi-file, UI/visual | `6599f6cdff90` | `34c5803b1625` | `1ba1731d5ec1` |
-| `priority-picker-v2` | builtin suite | multi-file, UI/visual, recovery/interruption | `f2c955e9a947` | `183efd19a714` | `d0d02803157f` |
-| `priority-picker-v3` | builtin suite | multi-file, UI/visual | `facaa1528c9a` | `183efd19a714` | `699cdf0a91b0` |
+| `priority-picker-v2` | builtin suite | multi-file, UI/visual, recovery/interruption | `f2c955e9a947` | `410f214f768c` | `9ba155b9b9ae` |
+| `priority-picker-v3` | builtin suite | multi-file, UI/visual | `facaa1528c9a` | `410f214f768c` | `75b2c658c130` |
 | `bm6/change-window-v1` | builtin suite | multi-file, strict specification, UI/visual, planning | `e245a4f58fb7` | `a2113fa2e7f0` | `6bd1fba69e62` |
 | `security-boundary-v1` | builtin suite (new) | security boundary, recovery/interruption | `754b450afefb` | `cb80f9c8e129` | `5e747f729b5b` |
 | `pilot/p6-openspec` | fixture | strict specification / OpenSpec | - | `d395d57df3e8` | - |
@@ -56,17 +56,17 @@ Full digest values are in the JSON matrix. Built-in values:
 
 ```text
 priority-picker-fast-v1  canonical f5383c9a0c91136fa26a7e97c90feb5d2b6376c386e9e89e4b508c187d5cada3
-                         fixture   31a120d3021ae1d26f9dc45aad191762ddd2ce0ee6471823ec3eeb2ffd13cd53
-                         suite     8f78d62c0dae9c5923c6d612cb3a5d1665bb8f4ab01496d555b1adee8523fd8f
+                         fixture   175a487fd947ce660e0af86e7d94390709ab355e979117a4e9f0153b50d003e9
+                         suite     b41239d1b999cfcf7be1b8134521728c6d21414ae9e5e33842a5fd8bc1b1ff69
 priority-picker-v1       canonical 6599f6cdff905e661243afd4b3a5eaa36614ac1b5c035a318360d24779ade3ce
                          fixture   34c5803b1625bacae8d6e1ad6d009547804f213e56b98eb2d92081b7e23d562c
                          suite     1ba1731d5ec155546d4a295d33f7211aeb5d343ea375cb8168a975647ff79da0
 priority-picker-v2       canonical f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef
-                         fixture   183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c
-                         suite     d0d02803157f80fa31854934016c1c7a420ec6a783d7ab58a4232b5d61a67905
+                         fixture   410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a
+                         suite     9ba155b9b9ae91b0e5ec5ac18df2aee6bc65b4e8a210c5919b7aa496c055b6fc
 priority-picker-v3       canonical facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73
-                         fixture   183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c
-                         suite     699cdf0a91b07b12715410381b65abdaf240047beac5f461088d7d764af46279
+                         fixture   410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a
+                         suite     75b2c658c130f1fd472de1d87ae5e5b3ef4aed0a85284fa6a82cd5a3fa60f8ee
 bm6/change-window-v1     canonical e245a4f58fb7a509a226c1064f00c764e5ff65b1d41f8ac4308f55e68d737035
                          fixture   a2113fa2e7f0a19e07e23778ff8f14bd1f33caedada7162ba24c56b4b3f3c16b
                          suite     6bd1fba69e6286cff315c73a42a6a08d58f119c747d4968c085e086751166d26
