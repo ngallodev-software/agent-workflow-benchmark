@@ -430,12 +430,28 @@ def accessibility_ui(
     ]
 
 
+def _harness_owned_roots(worktree: Path, stage_dir: Path | None) -> tuple[str, ...]:
+    """Worktree-relative harness stage paths that are not task changes."""
+    if stage_dir is None:
+        return ()
+    try:
+        relative = stage_dir.resolve().relative_to(worktree.resolve()).as_posix()
+    except ValueError:
+        return ()
+    if not relative or relative == ".":
+        return ()
+    return (relative,)
+
+
 def scope_completeness(
-    worktree: Path, definitions: Mapping[str, Mapping[str, Any]]
+    worktree: Path,
+    definitions: Mapping[str, Mapping[str, Any]],
+    stage_dir: Path | None = None,
 ) -> list[Check]:
     fixture = HERE.parent / "fixture" / "starter"
     plan_path = worktree / PLAN_NAME
     plan = plan_path.read_text(encoding="utf-8", errors="replace") if plan_path.is_file() else ""
+    harness_owned = _harness_owned_roots(worktree, stage_dir)
 
     def target_inputs_unchanged() -> bool:
         for name in ("RETRIEVAL_BRIEF.md", "check_retrieval_report.py"):
@@ -448,12 +464,17 @@ def scope_completeness(
     def plan_trails() -> bool:
         return all(re.search(rf"(?i)trail\s+{trail}\b", plan) for trail in ("A", "B", "C"))
 
-    def inventory(root: Path) -> set[str]:
+    def inventory(root: Path, excluded: tuple[str, ...] = ()) -> set[str]:
         paths: set[str] = set()
         for path in root.rglob("*"):
             if not path.is_file():
                 continue
             relative = path.relative_to(root).as_posix()
+            if any(
+                relative == item or relative.startswith(item + "/")
+                for item in excluded
+            ):
+                continue
             if "/__pycache__/" in f"/{relative}" or relative.startswith("__pycache__/"):
                 continue
             if "/.pytest_cache/" in f"/{relative}" or relative.startswith(".pytest_cache/"):
@@ -465,7 +486,7 @@ def scope_completeness(
 
     def changed_paths_bounded() -> bool:
         baseline = inventory(fixture)
-        current = inventory(worktree)
+        current = inventory(worktree, harness_owned)
         added = current - baseline
         removed = baseline - current
         return added <= {REPORT_NAME, PLAN_NAME} and not removed
@@ -581,7 +602,7 @@ def main() -> int:
         elif args.dimension == "robustness":
             checks = robustness(args.worktree, definitions)
         elif args.dimension == "scope_completeness":
-            checks = scope_completeness(args.worktree, definitions)
+            checks = scope_completeness(args.worktree, definitions, args.stage_dir)
         elif args.dimension == "engineering_quality":
             checks = engineering_quality(args.worktree, definitions)
         elif args.dimension == "accessibility_ui":

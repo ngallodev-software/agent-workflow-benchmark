@@ -76,7 +76,7 @@ security-boundary-v1     canonical 754b450afefb79c91d6c4b7766c44631bc0908f104376
                          suite     5e747f729b5b4334ab2d25c8a1c61b54ef7447bfaeb6ff31e326e6a7597fa4b2
 cbm-multihop-v1          canonical 9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb
                          fixture   21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962
-                         suite     51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe
+                         suite     cd8ded11200688da2bee72cd1fc6300d998cad6d831ddb669ad8f5a052fbc09c
 ```
 
 ## Proposed pilot-v2 task matrix

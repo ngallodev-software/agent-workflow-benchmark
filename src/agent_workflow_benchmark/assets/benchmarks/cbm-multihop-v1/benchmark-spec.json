@@ -186,6 +186,8 @@
           "scope_completeness",
           "--worktree",
           "{worktree}",
+          "--stage-dir",
+          "{stage_dir}",
           "--result",
           "{result_file}",
           "--max-points",
