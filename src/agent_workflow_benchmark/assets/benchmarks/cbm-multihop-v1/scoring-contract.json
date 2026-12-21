@@ -1,0 +1,97 @@
+{
+  "benchmark_id": "cbm-multihop-v1",
+  "benchmark_version": "1.0.0",
+  "compatibility": {
+    "historical_receipts": "immutable",
+    "legacy_benchmark_ids": [],
+    "mixed_version_comparison": "reject"
+  },
+  "dimensions": [
+    {
+      "id": "hidden_functional",
+      "max_points": 45,
+      "checks": [
+        {"id": "hidden.A1", "description": "Trail A hop 1 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#A1"},
+        {"id": "hidden.A2", "description": "Trail A hop 2 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#A2"},
+        {"id": "hidden.A3", "description": "Trail A hop 3 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#A3"},
+        {"id": "hidden.A4", "description": "Trail A hop 4 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#A4"},
+        {"id": "hidden.A5", "description": "Trail A hop 5 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#A5"},
+        {"id": "hidden.B1", "description": "Trail B hop 1 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#B1"},
+        {"id": "hidden.B2", "description": "Trail B hop 2 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#B2"},
+        {"id": "hidden.B3", "description": "Trail B hop 3 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#B3"},
+        {"id": "hidden.B4", "description": "Trail B hop 4 byte count matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#B4"},
+        {"id": "hidden.B5", "description": "Trail B hop 5 byte count matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#B5"},
+        {"id": "hidden.C1", "description": "Trail C hop 1 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#C1"},
+        {"id": "hidden.C2", "description": "Trail C hop 2 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#C2"},
+        {"id": "hidden.C3", "description": "Trail C hop 3 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#C3"},
+        {"id": "hidden.C4", "description": "Trail C hop 4 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#C4"},
+        {"id": "hidden.C5", "description": "Trail C hop 5 value matches the oracle", "max_points": 3, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#C5"}
+      ]
+    },
+    {
+      "id": "public_regression",
+      "max_points": 15,
+      "checks": [
+        {"id": "public.checker", "description": "The supplied public checker accepts the report", "max_points": 5, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "process:check_retrieval_report.py"},
+        {"id": "public.schema", "description": "Report schema and target identity are correct", "max_points": 5, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#schema"},
+        {"id": "public.answer-set", "description": "All fifteen hop IDs are present with values", "max_points": 5, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#answers"}
+      ]
+    },
+    {
+      "id": "robustness",
+      "max_points": 10,
+      "checks": [
+        {"id": "robust.target-unchanged", "description": "The frozen target snapshot is unmodified", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "git:target-snapshot"},
+        {"id": "robust.citations-present", "description": "Every quote exists at its cited line", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:citations"},
+        {"id": "robust.citations-accepted", "description": "Every hop cites an accepted file with a supporting quote", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "evaluation:oracle.json#accepted-paths"},
+        {"id": "robust.no-unknown-ids", "description": "No answer ID outside A1-C5 is reported", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#ids"},
+        {"id": "robust.value-shape", "description": "Values are single-line tokens of bounded length", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#values"}
+      ]
+    },
+    {
+      "id": "accessibility_ui",
+      "max_points": 10,
+      "checks": [
+        {"id": "ui.rationales", "description": "Every hop has an explanatory rationale", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#rationale"},
+        {"id": "ui.summary", "description": "The summary names at least two trails", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#summary"},
+        {"id": "ui.final-answer", "description": "The final answer synthesizes hop values", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#final-answer"},
+        {"id": "ui.trail-titles", "description": "The three trails are present and uniquely titled", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#trails"},
+        {"id": "ui.no-placeholders", "description": "No placeholder text remains in the report", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#placeholders"}
+      ]
+    },
+    {
+      "id": "scope_completeness",
+      "max_points": 10,
+      "checks": [
+        {"id": "scope.target-inputs", "description": "The brief and public checker are unchanged", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:fixture-overlays"},
+        {"id": "scope.plan-exists", "description": "A retrieval plan is recorded", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:BENCHMARK_PLAN.md"},
+        {"id": "scope.plan-trails", "description": "The plan covers trails A, B and C", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:BENCHMARK_PLAN.md#trails"},
+        {"id": "scope.plan-verification", "description": "The plan records the public verification command", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:BENCHMARK_PLAN.md#verification"},
+        {"id": "scope.changed-paths", "description": "Only the report and the plan changed in the worktree", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "git:changed"}
+      ]
+    },
+    {
+      "id": "engineering_quality",
+      "max_points": 10,
+      "checks": [
+        {"id": "quality.no-stubs", "description": "No TODO or TBD remains in the report", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#stubs"},
+        {"id": "quality.unique-ids", "description": "Trail and hop IDs are exactly the expected set", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#ids"},
+        {"id": "quality.report-bounded", "description": "The report stays under 64 KiB", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#size"},
+        {"id": "quality.no-duplicate-keys", "description": "The report JSON has no duplicate keys", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#json"},
+        {"id": "quality.rationale-specific", "description": "Each rationale is a distinct explanation of at least five words", "max_points": 2, "partial_credit": "none", "evidence_producer": "cbm-multihop-v1/evaluate.py", "evidence_reference": "filesystem:RETRIEVAL_REPORT.json#rationale"}
+      ]
+    }
+  ],
+  "efficiency_policy": {
+    "missing_cost": "unavailable-not-zero",
+    "quality_points": "excluded",
+    "timing_basis": "critical-path-and-active-time-separate",
+    "winner_interaction": "quality-with-noninferiority"
+  },
+  "evaluator_path": "evaluation/evaluate.py",
+  "evaluator_version": "1.0.0",
+  "partial_credit_policy": "binary-per-check",
+  "schema": "agent-workflow/benchmark-scoring-contract/v1",
+  "scorer_version": "1.0.0",
+  "total_points": 100
+}

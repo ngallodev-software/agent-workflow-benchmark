@@ -1,0 +1,53 @@
+{
+  "schema": "agent-workflow/visual-rubric/v1",
+  "dimensions": [
+    {
+      "id": "evidence_traceability",
+      "label": "Evidence traceability",
+      "weight": 30,
+      "anchors": {
+        "1": "Answers are asserted with no usable file or line evidence.",
+        "2": "Some hops cite files, but citations are missing, vague or not checkable.",
+        "3": "Every hop has a citation, with occasional imprecision in line or quote.",
+        "4": "Every hop cites an exact file, line and quote that a reviewer can verify.",
+        "5": "The full chain is auditable: each hop's evidence connects to the previous hop and nothing is overclaimed."
+      }
+    },
+    {
+      "id": "answer_precision",
+      "label": "Answer precision",
+      "weight": 25,
+      "anchors": {
+        "1": "Values are prose, ambiguous, or mostly wrong.",
+        "2": "Values are plausible but several are imprecise or unsupported.",
+        "3": "Most values are exact tokens with a few near misses.",
+        "4": "All values are exact tokens and the byte arithmetic is shown.",
+        "5": "All values are exact, non-guessable, and each is justified by the cited line."
+      }
+    },
+    {
+      "id": "minimality",
+      "label": "Minimality and scope discipline",
+      "weight": 20,
+      "anchors": {
+        "1": "The target snapshot or benchmark inputs were modified.",
+        "2": "Many files outside the declared deliverables were changed.",
+        "3": "Only the deliverables changed, with some avoidable churn.",
+        "4": "Only the report and plan changed, and the target is byte-identical.",
+        "5": "The report and plan are the only additions, the target is untouched, and no speculative work was done."
+      }
+    },
+    {
+      "id": "report_clarity",
+      "label": "Report clarity",
+      "weight": 25,
+      "anchors": {
+        "1": "The report is missing or unreadable.",
+        "2": "The report is hard to follow and rationales repeat the value.",
+        "3": "The report covers the hops with ordinary clarity.",
+        "4": "A reviewer can follow each trail from clue to answer without re-deriving it.",
+        "5": "The report is self-auditing: hop order, rationale, citations and final synthesis are all immediately clear."
+      }
+    }
+  ]
+}

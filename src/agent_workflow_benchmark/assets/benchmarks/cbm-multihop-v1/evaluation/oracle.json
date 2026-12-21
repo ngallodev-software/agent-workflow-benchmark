@@ -1,0 +1,97 @@
+{
+  "schema": "cbm-multihop-oracle/v1",
+  "target_id": "codebase-memory-cli-v20260906",
+  "target_commit": "5f497af122c832dc2f9be008e75304e490f04541",
+  "answers": {
+    "A1": {
+      "kind": "token",
+      "value": "index_repository",
+      "accepted_paths": ["src/main.c"],
+      "quote_contains": ["index_repository"]
+    },
+    "A2": {
+      "kind": "token",
+      "value": "CBM_OPERATION_INDEX",
+      "accepted_paths": ["src/operations/registry.c"],
+      "quote_contains": ["CBM_OPERATION_INDEX"]
+    },
+    "A3": {
+      "kind": "token",
+      "value": "cbm_index_operation_execute",
+      "accepted_paths": ["src/operations/mutation.c"],
+      "quote_contains": ["cbm_index_operation_execute"]
+    },
+    "A4": {
+      "kind": "token",
+      "value": "index_execute",
+      "accepted_paths": ["src/operations/operation.h", "src/operations/index.c"],
+      "quote_contains": ["index_execute"]
+    },
+    "A5": {
+      "kind": "token",
+      "value": "application_operation_index_execute",
+      "accepted_paths": ["src/daemon/application.c"],
+      "quote_contains": ["application_operation_index_execute"]
+    },
+    "B1": {
+      "kind": "token",
+      "value": "slurp_worker_response",
+      "accepted_paths": ["src/operations/index_supervisor.c"],
+      "quote_contains": ["slurp_worker_response"]
+    },
+    "B2": {
+      "kind": "token",
+      "value": "CBM_DAEMON_RUNTIME_APPLICATION_PAYLOAD_MAX",
+      "accepted_paths": ["src/daemon/runtime.h", "src/operations/index_supervisor.c"],
+      "quote_contains": ["CBM_DAEMON_RUNTIME_APPLICATION_PAYLOAD_MAX"]
+    },
+    "B3": {
+      "kind": "token",
+      "value": "CBM_DAEMON_MAX_FRAME_SIZE",
+      "accepted_paths": ["src/daemon/daemon.h", "src/daemon/runtime.h"],
+      "quote_contains": ["CBM_DAEMON_MAX_FRAME_SIZE"]
+    },
+    "B4": {
+      "kind": "bytes",
+      "value": "10485760",
+      "accepted_paths": ["src/daemon/daemon.h"],
+      "quote_contains": ["10U * 1024U * 1024U"]
+    },
+    "B5": {
+      "kind": "bytes",
+      "value": "10485744",
+      "accepted_paths": ["src/daemon/runtime.h"],
+      "quote_contains": ["CBM_DAEMON_RUNTIME_APPLICATION_PAYLOAD_MAX", "16U"]
+    },
+    "C1": {
+      "kind": "token",
+      "value": "main_local_cli_mutation_begin",
+      "accepted_paths": ["src/main.c"],
+      "quote_contains": ["main_local_cli_mutation_begin"]
+    },
+    "C2": {
+      "kind": "token",
+      "value": "main_local_cli_mutation_begin_internal",
+      "accepted_paths": ["src/main.c"],
+      "quote_contains": ["main_local_cli_mutation_begin_internal"]
+    },
+    "C3": {
+      "kind": "token",
+      "value": "cbm_project_lock_acquire",
+      "accepted_paths": ["src/main.c", "src/daemon/project_lock.c", "src/daemon/project_lock.h"],
+      "quote_contains": ["cbm_project_lock_acquire"]
+    },
+    "C4": {
+      "kind": "token",
+      "value": "cbm_lock_registry_acquire",
+      "accepted_paths": ["src/daemon/project_lock.c", "src/foundation/lock_registry.h", "src/foundation/lock_registry.c"],
+      "quote_contains": ["cbm_lock_registry_acquire"]
+    },
+    "C5": {
+      "kind": "token",
+      "value": "CBM_PRIVATE_FILE_LOCK_BUSY",
+      "accepted_paths": ["src/foundation/private_file_lock.h"],
+      "quote_contains": ["CBM_PRIVATE_FILE_LOCK_BUSY"]
+    }
+  }
+}

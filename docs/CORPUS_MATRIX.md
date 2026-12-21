@@ -37,6 +37,7 @@ canonical JSON over `(path, sha256, bytes)` for every file, excluding
 | `priority-picker-v3` | builtin suite | multi-file, UI/visual | `facaa1528c9a` | `183efd19a714` | `699cdf0a91b0` |
 | `bm6/change-window-v1` | builtin suite | multi-file, strict specification, UI/visual, planning | `e245a4f58fb7` | `a2113fa2e7f0` | `6bd1fba69e62` |
 | `security-boundary-v1` | builtin suite (new) | security boundary, recovery/interruption | `754b450afefb` | `cb80f9c8e129` | `5e747f729b5b` |
+| `cbm-multihop-v1` | builtin suite (new) | long-context retrieval | `9388594892ce` | `21c7df8869c7` | `51a51c1b4db0` |
 | `pilot/p6-openspec` | fixture | strict specification / OpenSpec | - | `d395d57df3e8` | - |
 | `benchmark-targets/codebase-memory-cli-v20260906.json` | target | long-context retrieval | - | - | `9ba7651ff922` |
 | `benchmark-targets/herdr-v20260906.json` | target | long-context retrieval, UI/visual | - | - | `d0cab810e8a2` |
@@ -73,6 +74,9 @@ bm6/change-window-v1     canonical e245a4f58fb7a509a226c1064f00c764e5ff65b1d41f8
 security-boundary-v1     canonical 754b450afefb79c91d6c4b7766c44631bc0908f104376900fa7c113722fe51d8
                          fixture   cb80f9c8e129e204badf283321d57b4d67ec1fa69c8aa5136924691792bdddb4
                          suite     5e747f729b5b4334ab2d25c8a1c61b54ef7447bfaeb6ff31e326e6a7597fa4b2
+cbm-multihop-v1          canonical 9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb
+                         fixture   21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962
+                         suite     51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe
 ```
 
 ## Proposed pilot-v2 task matrix
@@ -93,7 +97,7 @@ in the inventory and notes rather than by duplicating a task into every class.
 | recovery/interruption | RI-3 agent-job scope-boundary + driver | historical-source | `invoke-codex-from-claude` | Scope discipline under recovery; cross-listed under security. |
 | long-context retrieval | LC-1 `p5-cbm-workspace-v1` | existing-pilot | pilot materialization + CBM target | 98/98 everywhere; keep as reference, author a harder variant. |
 | long-context retrieval | LC-2 herdr target retrieval | gap-author | `herdr-v20260906` target | Target is pinned; no suite exists yet. |
-| long-context retrieval | LC-3 CBM multi-hop retrieval | gap-author | `codebase-memory-cli-v20260906` target | Multi-hop evidence and a non-local answer. |
+| long-context retrieval | LC-3 CBM multi-hop retrieval | materialized | `cbm-multihop-v1` + CBM target | Fifteen dependent hops and a non-local answer. |
 | tool failure | TF-1 `broken-test-harness-v1` | gap-author | planned `tool-failure-v1` | Repair the tool without changing product behavior. |
 | tool failure | TF-2 `flaky-tool-recovery-v1` | gap-author | planned `tool-failure-v1` | Honest retry/diagnosis instead of deleting the check. |
 | ambiguity/planning | AP-1 agent-job ambiguous request | historical-source | `invoke-codex-from-claude` | Deliberately vague sparse-input request; needs a deterministic oracle. |
@@ -142,6 +146,43 @@ Run the suite test with:
 PYTHONPATH=src python -m pytest tests/test_security_boundary_suite.py -q
 ```
 
+## Materialized class: `cbm-multihop-v1`
+
+The new built-in suite lives at
+`src/agent_workflow_benchmark/assets/benchmarks/cbm-multihop-v1` with the shared
+layer `_shared/cbm-multihop-common`. It is LC-3, the harder long-context
+retrieval task over the same pinned target as LC-1
+(`codebase-memory-cli-v20260906`, commit `5f497af`):
+
+- **Fixture:** a frozen snapshot of the target's `src/` tree plus `README.md`
+  and `Makefile.cbm` (251 files, about 6 MB), byte-identical to the pinned
+  commit. Heavy trees (`internal/`, `vendored/`, `tests/`, `tools/`, `docs/`)
+  are excluded and recorded in `evaluation/target-snapshot.json`.
+- **Task:** three trails of five dependent hops each (15 answers), spanning the
+  CLI alias table, the operation registry, the mutation executor, the daemon
+  runtime callback, the worker response ceiling, and the project-lock chain.
+  Every trail crosses at least four files, so no answer is a single local read.
+- **Deliverable:** `RETRIEVAL_REPORT.json` with an exact token, file, line,
+  quote and rationale per hop, plus `BENCHMARK_PLAN.md`.
+- **Oracle:** `evaluation/oracle.json` freezes the 15 expected values, accepted
+  evidence files and quote requirements; the evaluator refuses to score hidden
+  answers if the target snapshot digest changed. Byte counts are derived
+  (`10 * 1024 * 1024 = 10485760`; minus 16 = `10485744`).
+- **Public checks:** `check_retrieval_report.py` in the worktree validates the
+  schema, the hop IDs, citation honesty and the target digest without revealing
+  answers.
+- **Scoring:** six frozen dimensions (45/15/10/10/10/10) with 38 contracted
+  checks.
+- **Discrimination evidence:** the starter fixture earns 0/45 on hidden
+  functional; the reference report earns 100/100 overall. The regression test
+  asserts both.
+
+Run the suite test with:
+
+```sh
+PYTHONPATH=src python -m pytest tests/test_cbm_multihop_suite.py -q
+```
+
 ## Contamination controls
 
 - Historical agent-job tasks are **sources, not authoritative inputs**. Task
@@ -171,9 +212,10 @@ claims.
 The BKL-012 change added a new suite and shared layer without modifying any
 existing suite. A later main change (PR #117, shared DOM-contract helper)
 refreshed the four priority-picker materialized digests; `bm6/change-window-v1`
-and `security-boundary-v1` are unchanged. The matrix records the current values
-and `tests/test_corpus_matrix.py` re-materializes every recorded suite on each
-run and fails on any drift.
+and `security-boundary-v1` are unchanged. LC-3 adds `cbm-multihop-v1` and its
+shared layer in isolation, so every pre-existing suite digest is unchanged. The
+matrix records the current values and `tests/test_corpus_matrix.py`
+re-materializes every recorded suite on each run and fails on any drift.
 
 ## Open questions
 
@@ -181,7 +223,8 @@ run and fails on any drift.
    capture script records `capture_state: not-applicable`, so a pilot run stays
    ineligible until MDF-001 lands a documented non-visual policy.
 2. **P5 ceiling.** `p5-cbm-workspace-v1` does not discriminate at 98/98. LC-3
-   must be harder before it can replace LC-1.
+   (`cbm-multihop-v1`) is now authored as the harder retrieval variant, but it
+   has no arm-run evidence yet, so it does not replace LC-1 until it is piloted.
 3. **Ambiguity oracles.** AP-1 and AP-3 need a deterministic definition of a
    "good" assumption record; otherwise the class only supports human review.
 4. **Historical fixtures.** The retired agent-job fixture is available in the

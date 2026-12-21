@@ -1,0 +1,25 @@
+{
+  "schema": "cbm-multihop-target-snapshot/v1",
+  "target_id": "codebase-memory-cli-v20260906",
+  "target_manifest": "src/agent_workflow_benchmark/assets/benchmark-targets/codebase-memory-cli-v20260906.json",
+  "commit": "5f497af122c832dc2f9be008e75304e490f04541",
+  "tree": "c0a90ebba38978ab132340c357d019714ea31740",
+  "included": ["src", "README.md", "Makefile.cbm"],
+  "overlays": ["RETRIEVAL_BRIEF.md", "check_retrieval_report.py"],
+  "excluded": {
+    "internal": "generated/internal build state, about 1.3 GB at the pinned commit",
+    "vendored": "third-party sources, about 43 MB",
+    "tests": "C test suite, about 10 MB; not needed by the retrieval trails",
+    "tools": "vendored tree-sitter grammars, about 11 MB",
+    "docs": "project documentation and images, about 2.5 MB",
+    "graph-ui": "web UI sources and dependencies",
+    "pkg": "packaging metadata",
+    "scripts": "release and maintenance scripts",
+    "test-infrastructure": "test support files",
+    "AGENTS.md": "repository agent instructions that do not apply to the retrieval snapshot"
+  },
+  "inclusion_rule": "The C source tree plus the top-level build and readme files. Every included path is byte-identical to the pinned commit; the two overlays are the only additions.",
+  "target_snapshot_sha256": "025987d83bfbf3cc36b44fe13a2638150073bc04f27386b7cb3bc5261a98ba1f",
+  "file_count": 251,
+  "bytes": 6113388
+}

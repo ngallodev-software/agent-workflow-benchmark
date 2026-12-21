@@ -1,0 +1,147 @@
+{
+  "schema": "cbm-multihop-report/v1",
+  "target_id": "codebase-memory-cli-v20260906",
+  "target_commit": "5f497af122c832dc2f9be008e75304e490f04541",
+  "summary": "Trail A follows the index command from the CLI alias table through the operation registry and the mutation executor into the daemon callback. Trail B derives the daemon application payload ceiling from the frame-size constant. Trail C follows project-lock contention from the local CLI mutation helper down to the native lock status.",
+  "trails": [
+    {
+      "id": "A",
+      "title": "index command to the daemon seam",
+      "answers": [
+        {
+          "id": "A1",
+          "value": "index_repository",
+          "path": "src/main.c",
+          "line": 538,
+          "quote": "{\"index\", \"index_repository\", \"--repo-path\", \"PATH\", \"Index a repository\"},",
+          "rationale": "The named-command alias table is the first hop: it maps the user-facing index command to its canonical tool name."
+        },
+        {
+          "id": "A2",
+          "value": "CBM_OPERATION_INDEX",
+          "path": "src/operations/registry.c",
+          "line": 22,
+          "quote": "{CBM_OPERATION_INDEX, \"index\", \"index_repository\", \"Index a repository\", false, false},",
+          "rationale": "The operation registry entry for index_repository carries the CBM_OPERATION_INDEX enum, so the tool name from A1 becomes an operation id."
+        },
+        {
+          "id": "A3",
+          "value": "cbm_index_operation_execute",
+          "path": "src/operations/mutation.c",
+          "line": 131,
+          "quote": "return cbm_index_operation_execute(args_json, runtime);",
+          "rationale": "The mutation executor switches on the operation id from A2 and dispatches CBM_OPERATION_INDEX to this function."
+        },
+        {
+          "id": "A4",
+          "value": "index_execute",
+          "path": "src/operations/operation.h",
+          "line": 108,
+          "quote": "cbm_operation_index_execute_fn index_execute;",
+          "rationale": "Inside cbm_index_operation_execute the runtime callback index_execute is invoked when present, which is the delegation seam out of the neutral operation layer."
+        },
+        {
+          "id": "A5",
+          "value": "application_operation_index_execute",
+          "path": "src/daemon/application.c",
+          "line": 335,
+          "quote": "runtime->index_execute = application_operation_index_execute;",
+          "rationale": "The daemon binds the index_execute field from A4 to this static function, closing the trail at the daemon wire operation."
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "payload ceiling arithmetic",
+      "answers": [
+        {
+          "id": "B1",
+          "value": "slurp_worker_response",
+          "path": "src/operations/index_supervisor.c",
+          "line": 346,
+          "quote": "static char *slurp_worker_response(const char *path, worker_response_read_status_t *status_out) {",
+          "rationale": "The parent reads the supervised worker's final response through this function."
+        },
+        {
+          "id": "B2",
+          "value": "CBM_DAEMON_RUNTIME_APPLICATION_PAYLOAD_MAX",
+          "path": "src/daemon/runtime.h",
+          "line": 60,
+          "quote": "#define CBM_DAEMON_RUNTIME_APPLICATION_PAYLOAD_MAX (CBM_DAEMON_MAX_FRAME_SIZE - 16U)",
+          "rationale": "The response reader rejects anything larger than the application payload maximum, which is defined here."
+        },
+        {
+          "id": "B3",
+          "value": "CBM_DAEMON_MAX_FRAME_SIZE",
+          "path": "src/daemon/daemon.h",
+          "line": 20,
+          "quote": "#define CBM_DAEMON_MAX_FRAME_SIZE (10U * 1024U * 1024U)",
+          "rationale": "The payload maximum from B2 is the frame-size macro minus 16 bytes, so the frame constant is the next hop."
+        },
+        {
+          "id": "B4",
+          "value": "10485760",
+          "path": "src/daemon/daemon.h",
+          "line": 20,
+          "quote": "#define CBM_DAEMON_MAX_FRAME_SIZE (10U * 1024U * 1024U)",
+          "rationale": "10 * 1024 * 1024 is 10485760 bytes, the numeric value of the frame constant."
+        },
+        {
+          "id": "B5",
+          "value": "10485744",
+          "path": "src/daemon/runtime.h",
+          "line": 60,
+          "quote": "#define CBM_DAEMON_RUNTIME_APPLICATION_PAYLOAD_MAX (CBM_DAEMON_MAX_FRAME_SIZE - 16U)",
+          "rationale": "Subtracting the reserved 16 bytes from B4 gives 10485744 bytes, the payload maximum enforced by the response reader."
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "lock contention chain",
+      "answers": [
+        {
+          "id": "C1",
+          "value": "main_local_cli_mutation_begin",
+          "path": "src/main.c",
+          "line": 893,
+          "quote": "runtime.mutation_begin = main_local_cli_mutation_begin;",
+          "rationale": "The local CLI operation runtime binds its mutation_begin callback to this function."
+        },
+        {
+          "id": "C2",
+          "value": "main_local_cli_mutation_begin_internal",
+          "path": "src/main.c",
+          "line": 336,
+          "quote": "return main_local_cli_mutation_begin_internal(context, project, true);",
+          "rationale": "The wrapper from C1 delegates the actual acquisition loop to this internal helper with wait enabled."
+        },
+        {
+          "id": "C3",
+          "value": "cbm_project_lock_acquire",
+          "path": "src/main.c",
+          "line": 289,
+          "quote": "status = cbm_project_lock_acquire(mutation->manager, project, deadline, NULL, &lease);",
+          "rationale": "When the helper is allowed to wait it calls this project-lock API with a deadline."
+        },
+        {
+          "id": "C4",
+          "value": "cbm_lock_registry_acquire",
+          "path": "src/daemon/project_lock.c",
+          "line": 143,
+          "quote": ": cbm_lock_registry_acquire(manager->registry, project_key,",
+          "rationale": "The project-lock implementation forwards the wait to the lock registry for the project key."
+        },
+        {
+          "id": "C5",
+          "value": "CBM_PRIVATE_FILE_LOCK_BUSY",
+          "path": "src/foundation/private_file_lock.h",
+          "line": 15,
+          "quote": "CBM_PRIVATE_FILE_LOCK_BUSY = 1,",
+          "rationale": "The registry's native attempt returns this status when another process holds the lock, which the CLI loop treats as retryable contention."
+        }
+      ]
+    }
+  ],
+  "final_answer": "The index command becomes CBM_OPERATION_INDEX and reaches the daemon as application_operation_index_execute. The daemon application payload maximum is 10485744 bytes, derived from the 10485760-byte frame ceiling. A project lock held by another process surfaces as CBM_PRIVATE_FILE_LOCK_BUSY."
+}
