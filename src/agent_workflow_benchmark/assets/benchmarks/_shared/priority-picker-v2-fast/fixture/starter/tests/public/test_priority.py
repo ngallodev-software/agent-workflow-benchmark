@@ -9,7 +9,7 @@ from urllib.request import urlopen
 from dom_contract import web_id_contract_violations
 from priority_picker.priority import (
     BacklogValidationError, calculate_priority, export_ordering, filter_items,
-    rank_items, sort_items, validate_items,
+    load_backlog, rank_items, sort_items, validate_items,
 )
 
 ITEM = {
@@ -43,6 +43,20 @@ class PriorityTests(unittest.TestCase):
             self.assertEqual(value[0]["id"], "A")
         from priority_picker.server import Handler
         self.assertTrue(callable(getattr(Handler, "do_GET", None)))
+
+    def test_server_json_round_trip(self) -> None:
+        # The server encodes rank_items(load_backlog(...)) with json.dumps.
+        # Numeric loaders that keep Decimal values make that response
+        # unserializable, so exercise the same round trip before the UI does.
+        data = Path(__file__).resolve().parents[2] / "data" / "backlog.json"
+        response = {"items": rank_items(load_backlog(data))}
+        encoded = json.dumps(response, indent=2)
+        decoded = json.loads(encoded)
+        self.assertEqual(len(decoded["items"]), 6)
+        self.assertEqual(
+            [item["id"] for item in decoded["items"]],
+            [item["id"] for item in response["items"]],
+        )
 
     def test_dom_id_contract(self) -> None:
         web = Path(__file__).resolve().parents[2] / "priority_picker" / "web"

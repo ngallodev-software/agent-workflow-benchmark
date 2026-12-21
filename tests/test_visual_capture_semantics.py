@@ -99,14 +99,33 @@ def test_visual_harness_reports_uncaught_page_errors_as_a_check(capture: Path) -
     text = capture.read_text(encoding="utf-8")
     assert '"ui.script-errors"' in text
     assert "page_errors" in text
-    assert "initial_item_count" in text
+    assert "initial_render_count" in text
 
 
-def test_visual_harness_separates_runtime_verification_from_the_app_check() -> None:
-    text = CAPTURE.read_text(encoding="utf-8")
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_empty_state_gate_uses_a_dedicated_pre_interaction_render_count(
+    capture: Path,
+) -> None:
+    text = capture.read_text(encoding="utf-8")
+    recorded = 'observations["live"]["initial_render_count"] = initial_render_count'
+    assert recorded in text
+    assert 'observations["live"].get("initial_render_count", 0)' in text
+    # The search/sort probe must not be the empty-state gate's source.
+    assert 'observations["live"]["initial_item_count"]' not in text
+    assert 'observations["live"].get("initial_item_count", 0)' not in text
+    # The dedicated count is taken before the first interacting probe.
+    assert text.index(recorded) < text.index("def search_filter_sort")
+
+
+@pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)
+def test_visual_harness_separates_runtime_verification_from_the_app_check(
+    capture: Path,
+) -> None:
+    text = capture.read_text(encoding="utf-8")
     assert '"runtime_match": runtime_match' in text
     assert "Runtime-lock verification is a harness guardrail" in text
     assert "runtime_match\n                    and app_count" not in text
+    assert "and runtime_match" not in text
 
 
 @pytest.mark.parametrize("capture", CAPTURES, ids=lambda path: path.parents[1].name)

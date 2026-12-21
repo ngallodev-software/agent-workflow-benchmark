@@ -4,6 +4,6 @@
     "_shared/priority-picker-common",
     "_shared/priority-picker-v2-fast"
   ],
-  "materialized_tree_sha256": "8f78d62c0dae9c5923c6d612cb3a5d1665bb8f4ab01496d555b1adee8523fd8f",
+  "materialized_tree_sha256": "b41239d1b999cfcf7be1b8134521728c6d21414ae9e5e33842a5fd8bc1b1ff69",
   "schema": "agent-workflow/builtin-benchmark-layout/v1"
 }

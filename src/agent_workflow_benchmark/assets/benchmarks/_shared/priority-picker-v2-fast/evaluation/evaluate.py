@@ -165,15 +165,17 @@ def _run_public(worktree: Path, test_name: str) -> tuple[bool, str]:
 
 def public_regression(worktree: Path, definitions: Mapping[str, Mapping[str, Any]]) -> list[Check]:
     mapping = [
-        ("public.formula", "test_frozen_formula"),
-        ("public.ranking", "test_ranking_uses_frozen_tie_breakers"),
-        ("public.validation", "test_malformed_range_is_rejected"),
-        ("public.filter-sort", "test_filter_and_sort"),
-        ("public.export-server", "test_export_and_server_contract"),
+        ("public.formula", ("test_frozen_formula",)),
+        ("public.ranking", ("test_ranking_uses_frozen_tie_breakers",)),
+        ("public.validation", ("test_malformed_range_is_rejected",)),
+        ("public.filter-sort", ("test_filter_and_sort",)),
+        ("public.export-server", ("test_export_and_server_contract", "test_server_json_round_trip")),
     ]
     checks: list[Check] = []
-    for id_, name in mapping:
-        passed, detail = _run_public(worktree, name)
+    for id_, names in mapping:
+        results = [_run_public(worktree, name) for name in names]
+        passed = all(result[0] for result in results)
+        detail = "\n".join(result[1] for result in results if not result[0]) or results[-1][1]
         checks.append(_check(definitions, id_, lambda passed=passed: passed, detail))
     return checks
 

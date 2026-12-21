@@ -353,6 +353,11 @@ def main() -> int:
 
             checks.append(solution_check("ui.live-app", live_app))
 
+            # Dedicated pre-interaction render count: the empty-state gate must
+            # not depend on a later probe that can fail before recording a count.
+            initial_render_count = page.locator('[data-testid="priority-item"]').count()
+            observations["live"]["initial_render_count"] = initial_render_count
+
             def labels_landmark() -> tuple[bool, str]:
                 labels = {
                     testid: page.locator(
@@ -376,7 +381,6 @@ def main() -> int:
             def search_filter_sort() -> tuple[bool, str]:
                 items = page.locator('[data-testid="priority-item"]')
                 initial_count = items.count()
-                observations["live"]["initial_item_count"] = initial_count
                 page.locator('[data-testid="search-input"]').fill("checkout")
                 page.wait_for_timeout(50)
                 search_ids = items.evaluate_all(
@@ -509,11 +513,11 @@ def main() -> int:
                 empty_text = (
                     page.locator('[data-testid="priority-list"]').inner_text().lower()
                 )
-                initial_count = int(
-                    observations["live"].get("initial_item_count", 0) or 0
+                initial_render_count = int(
+                    observations["live"].get("initial_render_count", 0) or 0
                 )
                 empty_ok = empty_state_credited(
-                    initial_count,
+                    initial_render_count,
                     page.locator('[data-testid="priority-item"]').count(),
                     empty_text,
                 )
@@ -553,7 +557,7 @@ def main() -> int:
                 }
                 return (
                     empty_ok and invalid_ok,
-                    f"initial_items={initial_count}; "
+                    f"initial_render_items={initial_render_count}; "
                     f"empty_text={empty_text[:200]!r}; invalid_state={invalid_ok}",
                 )
 

@@ -25,8 +25,8 @@
           },
           "digests": {
             "canonical_task_sha256": "f5383c9a0c91136fa26a7e97c90feb5d2b6376c386e9e89e4b508c187d5cada3",
-            "fixture_tree_sha256": "31a120d3021ae1d26f9dc45aad191762ddd2ce0ee6471823ec3eeb2ffd13cd53",
-            "materialized_suite_sha256": "8f78d62c0dae9c5923c6d612cb3a5d1665bb8f4ab01496d555b1adee8523fd8f"
+            "fixture_tree_sha256": "175a487fd947ce660e0af86e7d94390709ab355e979117a4e9f0153b50d003e9",
+            "materialized_suite_sha256": "b41239d1b999cfcf7be1b8134521728c6d21414ae9e5e33842a5fd8bc1b1ff69"
           },
           "note": "Single-phase bounded repair of near-complete app; includes a UI dimension."
         },
@@ -81,8 +81,8 @@
           },
           "digests": {
             "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
-            "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-            "materialized_suite_sha256": "699cdf0a91b07b12715410381b65abdaf240047beac5f461088d7d764af46279"
+            "fixture_tree_sha256": "410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a",
+            "materialized_suite_sha256": "75b2c658c130f1fd472de1d87ae5e5b3ef4aed0a85284fa6a82cd5a3fa60f8ee"
           },
           "note": "Three-phase app build with product and visual contracts."
         },
@@ -136,8 +136,8 @@
           },
           "digests": {
             "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
-            "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-            "materialized_suite_sha256": "d0d02803157f80fa31854934016c1c7a420ec6a783d7ab58a4232b5d61a67905",
+            "fixture_tree_sha256": "410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a",
+            "materialized_suite_sha256": "9ba155b9b9ae91b0e5ec5ac18df2aee6bc65b4e8a210c5919b7aa496c055b6fc",
             "driver_source": "src/agent_workflow_benchmark/benchmarking/pilot.py"
           },
           "note": "P4 configuration; the driver is the measured mechanism, not a new suite."
@@ -404,8 +404,8 @@
           },
           "digests": {
             "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
-            "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-            "materialized_suite_sha256": "d0d02803157f80fa31854934016c1c7a420ec6a783d7ab58a4232b5d61a67905"
+            "fixture_tree_sha256": "410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a",
+            "materialized_suite_sha256": "9ba155b9b9ae91b0e5ec5ac18df2aee6bc65b4e8a210c5919b7aa496c055b6fc"
           },
           "note": "Product scoring contract plus visual rubric."
         },
@@ -419,8 +419,8 @@
           },
           "digests": {
             "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
-            "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-            "materialized_suite_sha256": "699cdf0a91b07b12715410381b65abdaf240047beac5f461088d7d764af46279"
+            "fixture_tree_sha256": "410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a",
+            "materialized_suite_sha256": "75b2c658c130f1fd472de1d87ae5e5b3ef4aed0a85284fa6a82cd5a3fa60f8ee"
           },
           "note": "Visual rubric and supplementary product contract."
         },
@@ -450,8 +450,8 @@
       ],
       "digests": {
         "canonical_task_sha256": "f5383c9a0c91136fa26a7e97c90feb5d2b6376c386e9e89e4b508c187d5cada3",
-        "fixture_tree_sha256": "31a120d3021ae1d26f9dc45aad191762ddd2ce0ee6471823ec3eeb2ffd13cd53",
-        "materialized_suite_sha256": "8f78d62c0dae9c5923c6d612cb3a5d1665bb8f4ab01496d555b1adee8523fd8f"
+        "fixture_tree_sha256": "175a487fd947ce660e0af86e7d94390709ab355e979117a4e9f0153b50d003e9",
+        "materialized_suite_sha256": "b41239d1b999cfcf7be1b8134521728c6d21414ae9e5e33842a5fd8bc1b1ff69"
       }
     },
     {
@@ -478,8 +478,8 @@
       ],
       "digests": {
         "canonical_task_sha256": "f2c955e9a947dde0a4788c89621a6f59f808cdee9e730a1ed7187a04bc5fa6ef",
-        "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-        "materialized_suite_sha256": "d0d02803157f80fa31854934016c1c7a420ec6a783d7ab58a4232b5d61a67905"
+        "fixture_tree_sha256": "410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a",
+        "materialized_suite_sha256": "9ba155b9b9ae91b0e5ec5ac18df2aee6bc65b4e8a210c5919b7aa496c055b6fc"
       }
     },
     {
@@ -491,8 +491,8 @@
       ],
       "digests": {
         "canonical_task_sha256": "facaa1528c9ae9d2d8c910149bc43f175884b780ec26639be67137523229fd73",
-        "fixture_tree_sha256": "183efd19a71434715c8fd035ce4001d95c918e855a82b09e05c61643a868234c",
-        "materialized_suite_sha256": "699cdf0a91b07b12715410381b65abdaf240047beac5f461088d7d764af46279"
+        "fixture_tree_sha256": "410f214f768ceff3ec8386dc463dbde119ff506da2b3b449b63de3f0e8b6ea7a",
+        "materialized_suite_sha256": "75b2c658c130f1fd472de1d87ae5e5b3ef4aed0a85284fa6a82cd5a3fa60f8ee"
       }
     },
     {
