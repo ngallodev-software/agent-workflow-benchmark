@@ -3,6 +3,6 @@
   "layers": [
     "_shared/cbm-multihop-common"
   ],
-  "materialized_tree_sha256": "51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe",
+  "materialized_tree_sha256": "cd8ded11200688da2bee72cd1fc6300d998cad6d831ddb669ad8f5a052fbc09c",
   "schema": "agent-workflow/builtin-benchmark-layout/v1"
 }

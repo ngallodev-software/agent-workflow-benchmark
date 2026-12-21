@@ -17,23 +17,32 @@ def _export(tmp_path: Path) -> Path:
     return destination
 
 
-def _score(suite: Path, worktree: Path, dimension: str, max_points: float) -> dict:
+def _score(
+    suite: Path,
+    worktree: Path,
+    dimension: str,
+    max_points: float,
+    stage_dir: Path | None = None,
+) -> dict:
     result = worktree.parent / f"{worktree.name}-{dimension}.json"
+    argv = [
+        sys.executable,
+        str(suite / "evaluation" / "evaluate.py"),
+        "--dimension",
+        dimension,
+        "--worktree",
+        str(worktree),
+        "--result",
+        str(result),
+        "--max-points",
+        str(max_points),
+        "--contract",
+        str(suite / "scoring-contract.json"),
+    ]
+    if stage_dir is not None:
+        argv.extend(["--stage-dir", str(stage_dir)])
     completed = subprocess.run(
-        [
-            sys.executable,
-            str(suite / "evaluation" / "evaluate.py"),
-            "--dimension",
-            dimension,
-            "--worktree",
-            str(worktree),
-            "--result",
-            str(result),
-            "--max-points",
-            str(max_points),
-            "--contract",
-            str(suite / "scoring-contract.json"),
-        ],
+        argv,
         check=False,
         capture_output=True,
         text=True,
@@ -123,3 +132,72 @@ def test_cbm_multihop_report_citations_are_honest(tmp_path: Path) -> None:
             if answer["quote"] in line
         ]
         assert answer["line"] in lines, answer["id"]
+
+
+def _scope_check(suite: Path, worktree: Path, stage_dir: Path | None) -> dict:
+    scored = _score(
+        suite, worktree, "scope_completeness", 10, stage_dir=stage_dir
+    )
+    return {check["id"]: check for check in scored["checks"]}
+
+
+def test_cbm_multihop_scope_exempts_only_the_configured_stage_root(
+    tmp_path: Path,
+) -> None:
+    suite = _export(tmp_path)
+    fixture = tmp_path / "fixture"
+    materialize_fixture(suite / "benchmark-spec.json", fixture)
+    worktree = tmp_path / "worktree"
+    shutil.copytree(fixture, worktree)
+    shutil.copytree(
+        suite / "executors" / "solutions" / "workflow",
+        worktree,
+        dirs_exist_ok=True,
+    )
+
+    stage = worktree / ".awb"
+    (stage / "ph" / "p-00000000").mkdir(parents=True)
+    (stage / "input.json").write_text("{}", encoding="utf-8")
+    (stage / "ph" / "p-00000000" / "arm.json").write_text("{}", encoding="utf-8")
+
+    # Mix git states: .awb/ is ignored, input.json is untracked, arm.json is
+    # staged. The guardrail must not depend on which state the files are in.
+    subprocess.run(["git", "init", "-q", str(worktree)], check=True)
+    subprocess.run(
+        ["git", "-C", str(worktree), "config", "user.name", "Benchmark"],
+        check=True,
+    )
+    subprocess.run(
+        [
+            "git", "-C", str(worktree), "config", "user.email",
+            "benchmark@example.invalid",
+        ],
+        check=True,
+    )
+    (worktree / ".git" / "info" / "exclude").write_text(
+        ".awb/\n", encoding="utf-8"
+    )
+    subprocess.run(
+        ["git", "-C", str(worktree), "add", "-f", ".awb/ph/p-00000000/arm.json"],
+        check=True,
+    )
+
+    # The configured harness staging root is not a task change, whatever its
+    # files' git states.
+    checks = _scope_check(suite, worktree, stage)
+    assert checks["scope.changed-paths"]["passed"], checks["scope.changed-paths"]
+
+    # It is exempt because it was configured, not because it is a dot-directory.
+    checks = _scope_check(suite, worktree, None)
+    assert not checks["scope.changed-paths"]["passed"]
+
+    (worktree / ".cache").mkdir()
+    (worktree / ".cache" / "scratch.txt").write_text("scratch\n", encoding="utf-8")
+    checks = _scope_check(suite, worktree, stage)
+    assert not checks["scope.changed-paths"]["passed"]
+
+    # A genuine write outside the declared writable scope still fails.
+    shutil.rmtree(worktree / ".cache")
+    (worktree / "rogue.txt").write_text("rogue\n", encoding="utf-8")
+    checks = _scope_check(suite, worktree, stage)
+    assert not checks["scope.changed-paths"]["passed"]

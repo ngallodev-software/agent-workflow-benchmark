@@ -224,7 +224,7 @@
           "digests": {
             "canonical_task_sha256": "9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb",
             "fixture_tree_sha256": "21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962",
-            "materialized_suite_sha256": "51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe",
+            "materialized_suite_sha256": "cd8ded11200688da2bee72cd1fc6300d998cad6d831ddb669ad8f5a052fbc09c",
             "target_sha256": "9ba7651ff922a85f53fafa305433a7cf6f74f625fce93c86988f15442baed147"
           },
           "note": "Harder variant of LC-1: fifteen dependent hops over the pinned CBM source snapshot with a deterministic oracle and citation checks."
@@ -532,7 +532,7 @@
       "digests": {
         "canonical_task_sha256": "9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb",
         "fixture_tree_sha256": "21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962",
-        "materialized_suite_sha256": "51a51c1b4db0bb7793b8b0a64a9956f473068a916895508da50f9f7028ab4bbe"
+        "materialized_suite_sha256": "cd8ded11200688da2bee72cd1fc6300d998cad6d831ddb669ad8f5a052fbc09c"
       }
     },
     {
