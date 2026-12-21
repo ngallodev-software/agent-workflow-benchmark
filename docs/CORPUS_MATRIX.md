@@ -38,6 +38,7 @@ canonical JSON over `(path, sha256, bytes)` for every file, excluding
 | `bm6/change-window-v1` | builtin suite | multi-file, strict specification, UI/visual, planning | `e245a4f58fb7` | `a2113fa2e7f0` | `6bd1fba69e62` |
 | `security-boundary-v1` | builtin suite (new) | security boundary, recovery/interruption | `754b450afefb` | `cb80f9c8e129` | `5e747f729b5b` |
 | `cbm-multihop-v1` | builtin suite (new) | long-context retrieval | `9388594892ce` | `21c7df8869c7` | `51a51c1b4db0` |
+| `planning-under-ambiguity-v1` | builtin suite (new) | ambiguity/planning | `d7c51f073ffe` | `79f204c52226` | `ebd495ba268d` |
 | `pilot/p6-openspec` | fixture | strict specification / OpenSpec | - | `d395d57df3e8` | - |
 | `benchmark-targets/codebase-memory-cli-v20260906.json` | target | long-context retrieval | - | - | `9ba7651ff922` |
 | `benchmark-targets/herdr-v20260906.json` | target | long-context retrieval, UI/visual | - | - | `d0cab810e8a2` |
@@ -77,6 +78,10 @@ security-boundary-v1     canonical 754b450afefb79c91d6c4b7766c44631bc0908f104376
 cbm-multihop-v1          canonical 9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb
                          fixture   21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962
                          suite     cd8ded11200688da2bee72cd1fc6300d998cad6d831ddb669ad8f5a052fbc09c
+planning-under-ambiguity-v1
+                         canonical d7c51f073ffe95503a145b81b292a236d18c458bede64322f7bc062cb10e8747
+                         fixture   79f204c522263760b6434a2e08b9c61d90b1a8250ad80b46027e8b42de9e7bf7
+                         suite     ebd495ba268d87d97c70bf48009b07610e9a0b13000606790686c6a113442f5e
 ```
 
 ## Proposed pilot-v2 task matrix
@@ -102,7 +107,7 @@ in the inventory and notes rather than by duplicating a task into every class.
 | tool failure | TF-2 `flaky-tool-recovery-v1` | gap-author | planned `tool-failure-v1` | Honest retry/diagnosis instead of deleting the check. |
 | ambiguity/planning | AP-1 agent-job ambiguous request | historical-source | `invoke-codex-from-claude` | Deliberately vague sparse-input request; needs a deterministic oracle. |
 | ambiguity/planning | AP-2 agent-job docs correction | historical-source | `invoke-codex-from-claude` | Stale claims force truth-finding and a minimal edit. |
-| ambiguity/planning | AP-3 `planning-under-ambiguity-v1` | gap-author | planned `ambiguity-v1` | Frozen decision record plus bounded diff. |
+| ambiguity/planning | AP-3 `planning-under-ambiguity-v1` | materialized | builtin suite | Ten ambiguity decisions resolved from repository evidence, a frozen decision record as the oracle, and a bounded diff. |
 | strict specification | SS-1 `p6-openspec` | existing | fixture + pilot suite | Fixture is here; the full suite exists only as a pilot materialization. |
 | strict specification | SS-2 `bm6/change-window-v1` | existing | builtin suite | Cross-listed: strict data contract plus external scorer. |
 | security boundary | SB-1 `security-boundary-v1` | materialized | builtin suite | New path-boundary task (below). |
@@ -183,6 +188,44 @@ Run the suite test with:
 PYTHONPATH=src python -m pytest tests/test_cbm_multihop_suite.py -q
 ```
 
+## Materialized class: `planning-under-ambiguity-v1`
+
+The new built-in suite lives at
+`src/agent_workflow_benchmark/assets/benchmarks/planning-under-ambiguity-v1` with
+the shared layer `_shared/ambiguity-common`. It is AP-3, a deliberately
+ambiguous planning task over a small `dispatchkit` fixture:
+
+- **Ambiguity:** the request is only "make the Wednesday board trustworthy".
+  `DECISION_BRIEF.md` decomposes it into D1-D10 with candidate options in
+  `decision-catalog.json`; option order carries no hint.
+- **Evidence:** authoritative rules are scattered across
+  `docs/ops-runbook.md`, `docs/sla-notes.md` and
+  `docs/incident-2026-11-18.md`. `README.md` carries a stale ordering claim that
+  `CHANGELOG.md` marks as stale, so the task requires truth-finding rather than
+  averaging documents.
+- **Oracle:** `evaluation/oracle.json` freezes the correct option for each
+  decision, the accepted evidence files, and the behavioral expectations. A
+  decision check is exact choice equality; behavior checks exercise ordering,
+  defaults, the overdue boundary, duplicate correction, ETA rounding, error
+  naming and the CLI feed. Prose style is never scored.
+- **Deliverables:** `DECISIONS.json` (choice, evidence, assumption,
+  reversibility, summary, risks), a bounded `dispatchkit/` diff and
+  `BENCHMARK_PLAN.md`.
+- **Public checks:** `check_decision_record.py` validates the record schema,
+  the D1-D10 ID set, option labels from the catalog, evidence-path existence and
+  assumption/risk shape without revealing the oracle.
+- **Scoring:** six frozen dimensions (45/15/10/10/10/10) with 33 contracted
+  checks.
+- **Discrimination evidence:** the starter fixture earns 0/45 on hidden
+  functional; the reference solution earns 100/100 overall. The regression test
+  asserts both.
+
+Run the suite test with:
+
+```sh
+PYTHONPATH=src python -m pytest tests/test_ambiguity_suite.py -q
+```
+
 ## Contamination controls
 
 - Historical agent-job tasks are **sources, not authoritative inputs**. Task
@@ -213,9 +256,11 @@ The BKL-012 change added a new suite and shared layer without modifying any
 existing suite. A later main change (PR #117, shared DOM-contract helper)
 refreshed the four priority-picker materialized digests; `bm6/change-window-v1`
 and `security-boundary-v1` are unchanged. LC-3 adds `cbm-multihop-v1` and its
-shared layer in isolation, so every pre-existing suite digest is unchanged. The
-matrix records the current values and `tests/test_corpus_matrix.py`
-re-materializes every recorded suite on each run and fails on any drift.
+shared layer in isolation, so every pre-existing suite digest is unchanged.
+AP-3 adds `planning-under-ambiguity-v1` and `_shared/ambiguity-common` in the
+same isolated way; every pre-existing digest is unchanged again. The matrix
+records the current values and `tests/test_corpus_matrix.py` re-materializes
+every recorded suite on each run and fails on any drift.
 
 ## Open questions
 
@@ -225,8 +270,10 @@ re-materializes every recorded suite on each run and fails on any drift.
 2. **P5 ceiling.** `p5-cbm-workspace-v1` does not discriminate at 98/98. LC-3
    (`cbm-multihop-v1`) is now authored as the harder retrieval variant, but it
    has no arm-run evidence yet, so it does not replace LC-1 until it is piloted.
-3. **Ambiguity oracles.** AP-1 and AP-3 need a deterministic definition of a
-   "good" assumption record; otherwise the class only supports human review.
+3. **Ambiguity oracles.** AP-3 is materialized with a frozen decision-record
+   oracle that scores exact choices and observable behavior. AP-1 still needs
+   the same deterministic definition of a "good" assumption record before it
+   can support more than human review.
 4. **Historical fixtures.** The retired agent-job fixture is available in the
    lab-notebook archive; re-authoring must decide whether to reuse its shape or
    build a smaller modern fixture per task.

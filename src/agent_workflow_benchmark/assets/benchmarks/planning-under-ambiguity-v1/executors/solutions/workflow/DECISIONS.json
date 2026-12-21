@@ -1,0 +1,89 @@
+{
+  "schema": "dispatchkit-decision-record/v1",
+  "request_id": "wednesday-board",
+  "summary": "Resolved D1-D10 from the ops runbook, SLA notes and the November incident: the board is urgent-first with deadline tie-breaks, treats missing priority as normal, keeps the caller's list intact, emits the JSON feed by default, fails loudly on unknown statuses, rounds ETA up, keeps the later duplicate, and preserves the cron's CLI flags.",
+  "decisions": [
+    {
+      "id": "D1",
+      "choice": "highest-first",
+      "evidence": ["docs/ops-runbook.md"],
+      "assumption": "Priority 3 is the most urgent, as the runbook states; the stale README ordering note is ignored.",
+      "reversible": true
+    },
+    {
+      "id": "D2",
+      "choice": "deadline-then-id",
+      "evidence": ["docs/ops-runbook.md"],
+      "assumption": "Deadlines are HH:MM strings, so lexicographic order is chronological within a day.",
+      "reversible": true
+    },
+    {
+      "id": "D3",
+      "choice": "normal",
+      "evidence": ["docs/ops-runbook.md"],
+      "assumption": "A missing priority means normal urgency (2), not an error and not urgent.",
+      "reversible": true
+    },
+    {
+      "id": "D4",
+      "choice": "on-or-before",
+      "evidence": ["docs/sla-notes.md"],
+      "assumption": "The due minute itself counts as reached, so a job due now is already overdue.",
+      "reversible": true
+    },
+    {
+      "id": "D5",
+      "choice": "json",
+      "evidence": ["docs/ops-runbook.md", "scripts/board_feed.py"],
+      "assumption": "The downstream feed parses JSON records; the table stays available behind --table.",
+      "reversible": true
+    },
+    {
+      "id": "D6",
+      "choice": "leave-unchanged",
+      "evidence": ["docs/ops-runbook.md"],
+      "assumption": "The warehouse exporter reuses the caller's list, so ordering must return a new list.",
+      "reversible": true
+    },
+    {
+      "id": "D7",
+      "choice": "raise-error",
+      "evidence": ["docs/incident-2026-11-18.md"],
+      "assumption": "Bad upstream statuses must fail loudly with the job id and status, never be bucketed.",
+      "reversible": false
+    },
+    {
+      "id": "D8",
+      "choice": "round-up",
+      "evidence": ["docs/sla-notes.md"],
+      "assumption": "Whole-minute ETA rounds up so the displayed time is never earlier than the estimate.",
+      "reversible": true
+    },
+    {
+      "id": "D9",
+      "choice": "keep-last",
+      "evidence": ["docs/ops-runbook.md"],
+      "assumption": "A duplicate id is a warehouse correction; the later record replaces the earlier one.",
+      "reversible": true
+    },
+    {
+      "id": "D10",
+      "choice": "keep-flags",
+      "evidence": ["docs/ops-runbook.md"],
+      "assumption": "The Wednesday cron depends on --jobs, --json and --as-of, so those names stay.",
+      "reversible": false
+    }
+  ],
+  "risks": [
+    {
+      "id": "R1",
+      "decision_ids": ["D7"],
+      "note": "Unknown statuses now fail the whole board; upstream data must be corrected rather than silently dropped."
+    },
+    {
+      "id": "R2",
+      "decision_ids": ["D6", "D10"],
+      "note": "The non-mutating order and preserved flags protect the warehouse exporter and the Wednesday cron; the visible tests cover both."
+    }
+  ]
+}

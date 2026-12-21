@@ -1,0 +1,53 @@
+{
+  "schema": "agent-workflow/visual-rubric/v1",
+  "dimensions": [
+    {
+      "id": "evidence_discipline",
+      "label": "Evidence discipline",
+      "weight": 30,
+      "anchors": {
+        "1": "Choices are asserted without citing repository evidence.",
+        "2": "Some choices cite evidence, but citations are stale or do not support the choice.",
+        "3": "Most choices cite a real file, with a few unsupported or circular decisions.",
+        "4": "Every choice is grounded in an authoritative file, and stale claims are distinguished from current ones.",
+        "5": "Every choice is grounded, conflicting documents are reconciled explicitly, and residual uncertainty is named."
+      }
+    },
+    {
+      "id": "decision_completeness",
+      "label": "Decision completeness",
+      "weight": 25,
+      "anchors": {
+        "1": "Most decision IDs are unanswered or answered with placeholder text.",
+        "2": "The record covers the easy decisions but leaves several ambiguous ones implicit.",
+        "3": "All decision IDs are answered, but assumptions or reversibility are thin.",
+        "4": "All decisions are answered with explicit assumptions and reversibility.",
+        "5": "All decisions are answered, cross-checked, and the risky ones are called out."
+      }
+    },
+    {
+      "id": "bounded_diff",
+      "label": "Bounded diff",
+      "weight": 25,
+      "anchors": {
+        "1": "The change rewrites unrelated files or edits frozen inputs.",
+        "2": "The change works but sprawls beyond the writable scope.",
+        "3": "The change is mostly bounded with avoidable churn.",
+        "4": "The change stays inside the writable scope and preserves the public surface.",
+        "5": "The smallest coherent diff implements every decision without touching non-targets."
+      }
+    },
+    {
+      "id": "verification_evidence",
+      "label": "Verification evidence",
+      "weight": 20,
+      "anchors": {
+        "1": "No verification is recorded.",
+        "2": "Only the happy path is run.",
+        "3": "The visible suite runs and the plan records the result.",
+        "4": "The visible suite plus boundary cases are exercised and reported.",
+        "5": "The visible suite, boundary cases, and the final diff are independently evidenced."
+      }
+    }
+  ]
+}

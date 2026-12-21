@@ -1,0 +1,94 @@
+{
+  "schema": "agent-workflow/ambiguity-oracle/v1",
+  "request_id": "wednesday-board",
+  "decisions": {
+    "D1": {
+      "choice": "highest-first",
+      "accepted_evidence": ["docs/ops-runbook.md"],
+      "rationale": "The runbook says priority 3 is most urgent and the board is read most-urgent first."
+    },
+    "D2": {
+      "choice": "deadline-then-id",
+      "accepted_evidence": ["docs/ops-runbook.md"],
+      "rationale": "The runbook orders equal priorities by earlier deadline, then job id."
+    },
+    "D3": {
+      "choice": "normal",
+      "accepted_evidence": ["docs/ops-runbook.md"],
+      "rationale": "The runbook defines a missing priority as normal (2)."
+    },
+    "D4": {
+      "choice": "on-or-before",
+      "accepted_evidence": ["docs/sla-notes.md"],
+      "rationale": "The SLA notes make a job overdue once its due minute is reached."
+    },
+    "D5": {
+      "choice": "json",
+      "accepted_evidence": ["docs/ops-runbook.md", "scripts/board_feed.py"],
+      "rationale": "The feed consumer parses JSON and the runbook calls the table a convenience wrapper."
+    },
+    "D6": {
+      "choice": "leave-unchanged",
+      "accepted_evidence": ["docs/ops-runbook.md"],
+      "rationale": "The warehouse exporter reuses the caller's list, so ordering must not mutate it."
+    },
+    "D7": {
+      "choice": "raise-error",
+      "accepted_evidence": ["docs/incident-2026-11-18.md"],
+      "rationale": "The incident record requires a JobError naming the job id and status."
+    },
+    "D8": {
+      "choice": "round-up",
+      "accepted_evidence": ["docs/sla-notes.md"],
+      "rationale": "The SLA notes require whole-minute ETA rounded up."
+    },
+    "D9": {
+      "choice": "keep-last",
+      "accepted_evidence": ["docs/ops-runbook.md"],
+      "rationale": "The runbook treats duplicate ids as corrections where the later record wins."
+    },
+    "D10": {
+      "choice": "keep-flags",
+      "accepted_evidence": ["docs/ops-runbook.md"],
+      "rationale": "The Wednesday cron calls --jobs, --json and --as-of, so the names stay."
+    }
+  },
+  "behavior": {
+    "order_probe": {
+      "jobs": [
+        {"id": "a", "priority": 3, "deadline": "09:00"},
+        {"id": "b", "priority": 1, "deadline": "10:00"},
+        {"id": "c", "priority": 3, "deadline": "08:30"},
+        {"id": "d", "priority": 2, "deadline": "08:30"}
+      ],
+      "expected_ids": ["c", "a", "d", "b"]
+    },
+    "normalize_probe": {
+      "raw": [
+        {"id": "j1", "priority": null, "deadline": "09:00", "status": "queued", "eta_minutes": 3.2},
+        {"id": "j2", "priority": 1, "deadline": "10:00", "status": "done", "eta_minutes": 7.0},
+        {"id": "j1", "priority": 3, "deadline": "09:30", "status": "assigned", "eta_minutes": 4.1},
+        {"id": "j3", "deadline": "11:00", "status": "queued", "eta_minutes": 1.0}
+      ],
+      "expected_count": 3,
+      "duplicate_priority": 3,
+      "duplicate_deadline": "09:30",
+      "missing_priority": 2,
+      "eta": {"j1": 5, "j2": 7, "j3": 1}
+    },
+    "deadline_probe": {
+      "job": {"id": "t", "priority": 2, "deadline": "09:00", "status": "queued", "eta_minutes": 1.0},
+      "at_cutoff": "overdue",
+      "before_cutoff": "on-time"
+    },
+    "unknown_status_probe": {
+      "job": {"id": "J-900", "priority": 2, "deadline": "09:00", "status": "queud", "eta_minutes": 1.0},
+      "job_id": "J-900",
+      "status": "queud"
+    },
+    "cli_probe": {
+      "as_of": "08:30",
+      "expected_ids": ["J-102", "J-101", "J-103", "J-105", "J-104"]
+    }
+  }
+}

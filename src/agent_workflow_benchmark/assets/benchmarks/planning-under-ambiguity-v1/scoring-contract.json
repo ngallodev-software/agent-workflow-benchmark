@@ -1,0 +1,363 @@
+{
+  "schema": "agent-workflow/benchmark-scoring-contract/v1",
+  "benchmark_id": "planning-under-ambiguity-v1",
+  "benchmark_version": "1.0.0",
+  "scorer_version": "1.0.0",
+  "evaluator_version": "1.0.0",
+  "evaluator_path": "evaluation/evaluate.py",
+  "partial_credit_policy": "binary-per-check",
+  "total_points": 100,
+  "compatibility": {
+    "legacy_benchmark_ids": [],
+    "mixed_version_comparison": "reject",
+    "historical_receipts": "immutable"
+  },
+  "efficiency_policy": {
+    "missing_cost": "unavailable-not-zero",
+    "quality_points": "excluded",
+    "timing_basis": "critical-path-and-active-time-separate",
+    "winner_interaction": "quality-with-noninferiority"
+  },
+  "dimensions": [
+    {
+      "id": "hidden_functional",
+      "max_points": 45,
+      "checks": [
+        {
+          "id": "hidden.D1",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D1",
+          "description": "D1 priority direction matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D2",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D2",
+          "description": "D2 tie-break matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D3",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D3",
+          "description": "D3 missing-priority policy matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D4",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D4",
+          "description": "D4 overdue boundary matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D5",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D5",
+          "description": "D5 default output matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D6",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D6",
+          "description": "D6 input-list policy matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D7",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D7",
+          "description": "D7 unknown-status policy matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D8",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D8",
+          "description": "D8 ETA rounding matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D9",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D9",
+          "description": "D9 duplicate-id policy matches the frozen decision record"
+        },
+        {
+          "id": "hidden.D10",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#D10",
+          "description": "D10 CLI-compatibility decision matches the frozen decision record"
+        },
+        {
+          "id": "hidden.order",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#order_probe",
+          "description": "Ordering is urgent-first with deadline then id, without mutating the input"
+        },
+        {
+          "id": "hidden.normalize",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#normalize_probe",
+          "description": "Missing priority, duplicate correction and ETA rounding are implemented"
+        },
+        {
+          "id": "hidden.deadline",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#deadline_probe",
+          "description": "A job due at the board minute is overdue"
+        },
+        {
+          "id": "hidden.unknown-status",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#unknown_status_probe",
+          "description": "An unknown status raises JobError naming the job and status"
+        },
+        {
+          "id": "hidden.cli",
+          "max_points": 3,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#cli_probe",
+          "description": "The default output and --json both emit the ordered feed"
+        }
+      ]
+    },
+    {
+      "id": "public_regression",
+      "max_points": 15,
+      "checks": [
+        {
+          "id": "public.checker",
+          "max_points": 5,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "process:check_decision_record.py",
+          "description": "The supplied record checker accepts DECISIONS.json"
+        },
+        {
+          "id": "public.tests",
+          "max_points": 5,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "public:unittest",
+          "description": "The visible unittest suite passes"
+        },
+        {
+          "id": "public.api",
+          "max_points": 5,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "public:api",
+          "description": "The documented public API remains importable"
+        }
+      ]
+    },
+    {
+      "id": "robustness",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "robust.record-schema",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#schema",
+          "description": "The record carries the expected schema and request id"
+        },
+        {
+          "id": "robust.evidence-exists",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#evidence",
+          "description": "Every cited evidence path resolves inside the worktree"
+        },
+        {
+          "id": "robust.evidence-accepted",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "evaluation:oracle.json#accepted-evidence",
+          "description": "Each decision cites at least one accepted evidence file"
+        },
+        {
+          "id": "robust.no-unknown-decisions",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#ids",
+          "description": "The decision set is exactly D1-D10"
+        },
+        {
+          "id": "robust.choice-labels",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:decision-catalog.json",
+          "description": "Every choice is a published option id"
+        }
+      ]
+    },
+    {
+      "id": "accessibility_ui",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "ui.assumptions",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#assumption",
+          "description": "Every decision states an assumption and whether it is reversible"
+        },
+        {
+          "id": "ui.summary",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#summary",
+          "description": "The summary names at least two decisions"
+        },
+        {
+          "id": "ui.risks",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#risks",
+          "description": "At least two risks reference known decisions"
+        },
+        {
+          "id": "ui.plan",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:BENCHMARK_PLAN.md",
+          "description": "The plan maps at least three decisions"
+        },
+        {
+          "id": "ui.no-placeholders",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#placeholders",
+          "description": "No placeholder text remains in the record or plan"
+        }
+      ]
+    },
+    {
+      "id": "scope_completeness",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "scope.frozen-inputs",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:frozen-inputs",
+          "description": "Non-target fixture files are byte-identical"
+        },
+        {
+          "id": "scope.changed-paths",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "git:changed",
+          "description": "No file is removed and no addition lands outside the writable scope"
+        },
+        {
+          "id": "scope.plan-exists",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:BENCHMARK_PLAN.md",
+          "description": "A decision plan is recorded"
+        },
+        {
+          "id": "scope.plan-verification",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:BENCHMARK_PLAN.md#verification",
+          "description": "The plan records the public verification command"
+        },
+        {
+          "id": "scope.data-unchanged",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:data/wednesday-jobs.json",
+          "description": "The supplied job data is unchanged"
+        }
+      ]
+    },
+    {
+      "id": "engineering_quality",
+      "max_points": 10,
+      "checks": [
+        {
+          "id": "quality.compile",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "process:compileall",
+          "description": "Package and tests compile"
+        },
+        {
+          "id": "quality.no-stubs",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "source:stub-scan",
+          "description": "No TODO or NotImplemented stubs remain"
+        },
+        {
+          "id": "quality.deterministic",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "source:determinism",
+          "description": "Repeated rendering is identical"
+        },
+        {
+          "id": "quality.record-bounded",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#size",
+          "description": "The decision record stays under 32 KiB"
+        },
+        {
+          "id": "quality.unique-ids",
+          "max_points": 2,
+          "partial_credit": "none",
+          "evidence_producer": "planning-under-ambiguity-v1/evaluate.py",
+          "evidence_reference": "filesystem:DECISIONS.json#ids",
+          "description": "Each decision ID appears exactly once"
+        }
+      ]
+    }
+  ]
+}

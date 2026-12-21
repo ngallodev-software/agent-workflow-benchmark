@@ -1,0 +1,46 @@
+{
+  "schema": "dispatchkit-decision-catalog/v1",
+  "request_id": "wednesday-board",
+  "decisions": {
+    "D1": {
+      "title": "Priority direction",
+      "options": ["lowest-first", "highest-first"]
+    },
+    "D2": {
+      "title": "Tie-break between equal priorities",
+      "options": ["job-id", "deadline-then-id", "input-order"]
+    },
+    "D3": {
+      "title": "Missing priority value",
+      "options": ["reject", "urgent", "normal"]
+    },
+    "D4": {
+      "title": "Overdue boundary at the due minute",
+      "options": ["on-or-before", "before-only"]
+    },
+    "D5": {
+      "title": "Default board output",
+      "options": ["table", "json"]
+    },
+    "D6": {
+      "title": "Effect on the caller's job list",
+      "options": ["reorder-in-place", "leave-unchanged"]
+    },
+    "D7": {
+      "title": "Unknown job status",
+      "options": ["skip", "other-bucket", "raise-error"]
+    },
+    "D8": {
+      "title": "ETA rounding",
+      "options": ["round-down", "round-up", "exact-fraction"]
+    },
+    "D9": {
+      "title": "Duplicate job id",
+      "options": ["keep-first", "keep-last", "reject"]
+    },
+    "D10": {
+      "title": "CLI flag names",
+      "options": ["rename-flags", "keep-flags"]
+    }
+  }
+}

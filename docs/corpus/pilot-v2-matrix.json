@@ -302,13 +302,17 @@
         {
           "id": "AP-3",
           "title": "planning-under-ambiguity-v1",
-          "status": "gap-author",
+          "status": "materialized",
           "source": {
-            "kind": "planned",
-            "path": "assets/benchmarks/ambiguity-v1"
+            "kind": "builtin-suite",
+            "suite": "planning-under-ambiguity-v1"
           },
-          "digests": {},
-          "note": "Provide an intentionally incomplete request plus a frozen decision record; score the recorded assumptions and the bounded diff."
+          "digests": {
+            "canonical_task_sha256": "d7c51f073ffe95503a145b81b292a236d18c458bede64322f7bc062cb10e8747",
+            "fixture_tree_sha256": "79f204c522263760b6434a2e08b9c61d90b1a8250ad80b46027e8b42de9e7bf7",
+            "materialized_suite_sha256": "ebd495ba268d87d97c70bf48009b07610e9a0b13000606790686c6a113442f5e"
+          },
+          "note": "Materialized by AP-3: a deliberately incomplete request, ten ambiguity decisions with repository evidence, a frozen decision record as the oracle, and a bounded diff."
         }
       ]
     },
@@ -533,6 +537,18 @@
         "canonical_task_sha256": "9388594892ce0ef88e32754444fe091e1d6fc71f1abdafd4eda8d968c51609cb",
         "fixture_tree_sha256": "21c7df8869c76b30b0ad2d568b0d2d304084f27f78f616f36de1a6ce03fb5962",
         "materialized_suite_sha256": "cd8ded11200688da2bee72cd1fc6300d998cad6d831ddb669ad8f5a052fbc09c"
+      }
+    },
+    {
+      "asset": "planning-under-ambiguity-v1",
+      "kind": "builtin-suite",
+      "classes": [
+        "ambiguity-planning"
+      ],
+      "digests": {
+        "canonical_task_sha256": "d7c51f073ffe95503a145b81b292a236d18c458bede64322f7bc062cb10e8747",
+        "fixture_tree_sha256": "79f204c522263760b6434a2e08b9c61d90b1a8250ad80b46027e8b42de9e7bf7",
+        "materialized_suite_sha256": "ebd495ba268d87d97c70bf48009b07610e9a0b13000606790686c6a113442f5e"
       }
     },
     {
