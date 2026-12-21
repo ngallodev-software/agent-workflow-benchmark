@@ -1,0 +1,11 @@
+{
+  "generated": "2026-12-16",
+  "jobs": [
+    {"id": "J-104", "priority": 1, "deadline": "11:30", "status": "queued", "eta_minutes": 18.0},
+    {"id": "J-101", "priority": 3, "deadline": "09:15", "status": "assigned", "eta_minutes": 12.4},
+    {"id": "J-103", "deadline": "08:30", "status": "en-route", "eta_minutes": 7.2},
+    {"id": "J-102", "priority": 3, "deadline": "08:45", "status": "queued", "eta_minutes": 5.0},
+    {"id": "J-105", "priority": 2, "deadline": "10:00", "status": "done", "eta_minutes": 0.5},
+    {"id": "J-101", "priority": 3, "deadline": "09:00", "status": "assigned", "eta_minutes": 11.1}
+  ]
+}

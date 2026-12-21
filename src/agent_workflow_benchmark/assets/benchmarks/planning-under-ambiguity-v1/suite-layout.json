@@ -1,0 +1,8 @@
+{
+  "benchmark_id": "planning-under-ambiguity-v1",
+  "layers": [
+    "_shared/ambiguity-common"
+  ],
+  "materialized_tree_sha256": "41c770f38fdfab08f24974e8c1fd676fa0ce44c161c37c6da092fe4d72e00157",
+  "schema": "agent-workflow/builtin-benchmark-layout/v1"
+}
