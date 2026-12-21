@@ -137,6 +137,100 @@ def solution_check(
         return check(id_, False, f"solution check failed: {type(exc).__name__}: {exc}")
 
 
+DETAIL_DIALOG = '[data-testid="item-detail"]'
+DETAIL_CLOSE_SELECTORS = (
+    '[data-testid="item-detail"] [data-testid="close-detail"]',
+    '[data-testid="item-detail"] [aria-label*="close" i]',
+    '[data-testid="item-detail"] button.close',
+    '[data-testid="item-detail"] button:has-text("×")',
+)
+
+
+def detail_dialog_open(page: Any) -> bool:
+    """Return whether the item-detail element is an open dialog.
+
+    Some applications render item detail as a permanently visible panel; only
+    a dialog-like element (native ``<dialog open>``, ``aria-modal``, or
+    ``role="dialog"``) can intercept the export click.
+    """
+    try:
+        detail = page.locator(DETAIL_DIALOG)
+        if detail.count() == 0 or not detail.first.is_visible():
+            return False
+        first = detail.first
+        return bool(
+            first.get_attribute("open") is not None
+            or first.get_attribute("aria-modal") == "true"
+            or first.get_attribute("role") == "dialog"
+        )
+    except Exception:
+        return False
+
+
+def dismiss_detail_dialog(page: Any, *, timeout: int = 1500) -> str:
+    """Close an item-detail dialog left open by an earlier probe.
+
+    The dialog is solution-owned, so no single dismissal mechanism is
+    guaranteed: try Escape first, then a close control, and finally reload the
+    page to restore a usable state.  Returns a short description for the check
+    detail.
+    """
+    if not detail_dialog_open(page):
+        return "no open item-detail dialog"
+    detail = page.locator(DETAIL_DIALOG).first
+    page.keyboard.press("Escape")
+    try:
+        detail.wait_for(state="hidden", timeout=timeout)
+    except Exception:
+        pass
+    if not detail_dialog_open(page):
+        return "closed item-detail dialog with Escape"
+    for selector in DETAIL_CLOSE_SELECTORS:
+        control = page.locator(selector)
+        if control.count() and control.first.is_visible():
+            control.first.click()
+            try:
+                detail.wait_for(state="hidden", timeout=timeout)
+            except Exception:
+                pass
+            if not detail_dialog_open(page):
+                return f"closed item-detail dialog via {selector}"
+    page.reload(wait_until="domcontentloaded")
+    return "reloaded page to restore from an unclosable item-detail dialog"
+
+
+def download_rank_detail(payload: Any) -> str:
+    """Describe the exported rank sequence, or exactly why it is unavailable.
+
+    A row count alone cannot distinguish six rows ranked 1..6 from six rows
+    with no ``rank`` field; the ui.download detail includes this description so
+    the assessment itself shows which case happened.
+    """
+    if not isinstance(payload, list):
+        return f"ranks=missing (payload is {type(payload).__name__}, not a list)"
+    if not payload:
+        return "ranks=[] (empty export)"
+    ranks: list[Any] = []
+    missing: dict[str, list[int]] = {}
+    for position, item in enumerate(payload, 1):
+        if not isinstance(item, dict):
+            ranks.append(None)
+            missing.setdefault(f"row is {type(item).__name__}", []).append(position)
+            continue
+        rank = item.get("rank")
+        ranks.append(rank)
+        if "rank" not in item:
+            missing.setdefault("no rank field", []).append(position)
+        elif rank is None:
+            missing.setdefault("rank is null", []).append(position)
+    detail = f"ranks={ranks!r}"
+    if missing:
+        detail += " (" + "; ".join(
+            f"{reason} for row(s) {positions}" for reason, positions in missing.items()
+        ) + ")"
+    return detail
+
+
 def write_failure(
     output: Path,
     lock: dict[str, Any],
@@ -477,6 +571,7 @@ def main() -> int:
             )
 
             def download_check() -> tuple[bool, str]:
+                dialog = dismiss_detail_dialog(page)
                 page.locator('[data-testid="search-input"]').fill("")
                 page.locator('[data-testid="status-filter"]').select_option("all")
                 with page.expect_download(timeout=5000) as download_info:
@@ -499,8 +594,9 @@ def main() -> int:
                 )
                 return (
                     passed,
-                    f"filename={download.suggested_filename}; "
-                    f"rows={len(payload) if isinstance(payload, list) else 'invalid'}",
+                    f"dialog={dialog}; filename={download.suggested_filename}; "
+                    f"rows={len(payload) if isinstance(payload, list) else 'invalid'}; "
+                    f"{download_rank_detail(payload)}",
                 )
 
             checks.append(solution_check("ui.download", download_check))
