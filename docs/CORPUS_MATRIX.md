@@ -38,7 +38,7 @@ canonical JSON over `(path, sha256, bytes)` for every file, excluding
 | `bm6/change-window-v1` | builtin suite | multi-file, strict specification, UI/visual, planning | `e245a4f58fb7` | `a2113fa2e7f0` | `6bd1fba69e62` |
 | `security-boundary-v1` | builtin suite (new) | security boundary, recovery/interruption | `754b450afefb` | `cb80f9c8e129` | `5e747f729b5b` |
 | `cbm-multihop-v1` | builtin suite (new) | long-context retrieval | `9388594892ce` | `21c7df8869c7` | `51a51c1b4db0` |
-| `planning-under-ambiguity-v1` | builtin suite (new) | ambiguity/planning | `d7c51f073ffe` | `79f204c52226` | `ebd495ba268d` |
+| `planning-under-ambiguity-v1` | builtin suite (new) | ambiguity/planning | `d7c51f073ffe` | `79f204c52226` | `41c770f38fdf` |
 | `pilot/p6-openspec` | fixture | strict specification / OpenSpec | - | `d395d57df3e8` | - |
 | `benchmark-targets/codebase-memory-cli-v20260906.json` | target | long-context retrieval | - | - | `9ba7651ff922` |
 | `benchmark-targets/herdr-v20260906.json` | target | long-context retrieval, UI/visual | - | - | `d0cab810e8a2` |
@@ -81,7 +81,7 @@ cbm-multihop-v1          canonical 9388594892ce0ef88e32754444fe091e1d6fc71f1abda
 planning-under-ambiguity-v1
                          canonical d7c51f073ffe95503a145b81b292a236d18c458bede64322f7bc062cb10e8747
                          fixture   79f204c522263760b6434a2e08b9c61d90b1a8250ad80b46027e8b42de9e7bf7
-                         suite     ebd495ba268d87d97c70bf48009b07610e9a0b13000606790686c6a113442f5e
+                         suite     41c770f38fdfab08f24974e8c1fd676fa0ce44c161c37c6da092fe4d72e00157
 ```
 
 ## Proposed pilot-v2 task matrix
@@ -214,7 +214,7 @@ ambiguous planning task over a small `dispatchkit` fixture:
 - **Public checks:** `check_decision_record.py` validates the record schema,
   the D1-D10 ID set, option labels from the catalog, evidence-path existence and
   assumption/risk shape without revealing the oracle.
-- **Scoring:** six frozen dimensions (45/15/10/10/10/10) with 33 contracted
+- **Scoring:** six frozen dimensions (45/15/10/10/10/10) with 38 contracted
   checks.
 - **Discrimination evidence:** the starter fixture earns 0/45 on hidden
   functional; the reference solution earns 100/100 overall. The regression test

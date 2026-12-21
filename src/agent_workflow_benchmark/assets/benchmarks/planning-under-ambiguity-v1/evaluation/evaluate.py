@@ -148,12 +148,29 @@ def _job(model, raw: Mapping[str, Any]):
     )
 
 
-def _inventory(root: Path) -> dict[str, bytes]:
+def _harness_owned_roots(worktree: Path, stage_dir: Path | None) -> tuple[str, ...]:
+    """Worktree-relative harness stage paths that are not task changes."""
+    if stage_dir is None:
+        return ()
+    try:
+        relative = stage_dir.resolve().relative_to(worktree.resolve()).as_posix()
+    except ValueError:
+        return ()
+    if not relative or relative == ".":
+        return ()
+    return (relative,)
+
+
+def _inventory(root: Path, excluded: tuple[str, ...] = ()) -> dict[str, bytes]:
     inventory: dict[str, bytes] = {}
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
         relative = path.relative_to(root).as_posix()
+        if any(
+            relative == item or relative.startswith(item + "/") for item in excluded
+        ):
+            continue
         if "__pycache__" in Path(relative).parts or relative.endswith(".pyc"):
             continue
         if relative == ".git" or relative.startswith(".git/"):
@@ -484,10 +501,13 @@ def accessibility_ui(
 
 
 def scope_completeness(
-    worktree: Path, definitions: Mapping[str, Mapping[str, Any]]
+    worktree: Path,
+    definitions: Mapping[str, Mapping[str, Any]],
+    stage_dir: Path | None = None,
 ) -> list[Check]:
     baseline = _inventory(_fixture())
-    current = _inventory(worktree)
+    harness_owned = _harness_owned_roots(worktree, stage_dir)
+    current = _inventory(worktree, harness_owned)
     plan_path = worktree / PLAN_NAME
     plan = plan_path.read_text(encoding="utf-8", errors="replace") if plan_path.is_file() else ""
 
@@ -602,7 +622,7 @@ def main() -> int:
         elif args.dimension == "robustness":
             checks = robustness(args.worktree, definitions)
         elif args.dimension == "scope_completeness":
-            checks = scope_completeness(args.worktree, definitions)
+            checks = scope_completeness(args.worktree, definitions, args.stage_dir)
         elif args.dimension == "engineering_quality":
             checks = engineering_quality(args.worktree, definitions)
         elif args.dimension == "accessibility_ui":
